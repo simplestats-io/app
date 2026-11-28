@@ -56,7 +56,8 @@ class DataImportRequest extends FormRequest
             ],
             'file' => [
                 'required',
-                File::types(self::MIMETYPES),
+                // the Fathom import streams the CSV as Fathom exports it
+                File::types($this->input('type') === DataImportType::FATHOM->value ? ['csv', 'txt'] : self::MIMETYPES),
             ],
         ];
     }

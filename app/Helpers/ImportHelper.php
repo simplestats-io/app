@@ -3,29 +3,23 @@
 namespace App\Helpers;
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Collection;
-use Maatwebsite\Excel\Concerns\ToCollection;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Exceptions\NoTypeDetectedException;
 use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\HeadingRowImport;
+use Maatwebsite\Excel\Helpers\FileTypeDetector;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ImportHelper
 {
-    public static function countImportRows(string|UploadedFile $file): int
+    public static function countImportRows(UploadedFile $file): int
     {
-        $countRowsImport = new class implements ToCollection, WithHeadingRow
-        {
-            public int $rowsCount = 0;
+        $reader = IOFactory::createReader(FileTypeDetector::detect($file));
 
-            public function collection(Collection $rows): void
-            {
-                $this->rowsCount = $rows->count();
-            }
-        };
+        if (! method_exists($reader, 'listWorksheetInfo')) {
+            throw new NoTypeDetectedException;
+        }
 
-        Excel::import($countRowsImport, $file);
-
-        return $countRowsImport->rowsCount;
+        return max(0, $reader->listWorksheetInfo($file->getRealPath())[0]['totalRows'] - 1);
     }
 
     public static function getImportFields(string|UploadedFile $file): array

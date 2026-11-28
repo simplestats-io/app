@@ -36,33 +36,14 @@ class FathomExportMapper
     public function __construct(private readonly LocationService $locationService) {}
 
     /**
-     * @param  iterable<array<string, mixed>>  $rows
-     * @return list<array{visitors: list<array<string, string|null>>, views: list<array{visitor_hash: string, page: string, views: int}>}>
-     */
-    public function map(iterable $rows, string $seed): array
-    {
-        $buckets = [];
-
-        foreach ($rows as $row) {
-            $buckets[(string) $row['date']][] = $row;
-        }
-
-        ksort($buckets);
-
-        $mapped = [];
-
-        foreach ($buckets as $bucket => $bucketRows) {
-            $mapped[] = $this->mapBucket($bucket, $bucketRows, $seed);
-        }
-
-        return $mapped;
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $rows
+     * Maps the rows of one bucket (a day, or an hour with hourly grouping). The rows are keyed
+     * by their row number in the file, which keeps the visitor hashes unique when the rows of
+     * a bucket arrive in several parts (file not sorted by date).
+     *
+     * @param  array<int, array<string, mixed>>  $rows
      * @return array{visitors: list<array<string, string|null>>, views: list<array{visitor_hash: string, page: string, views: int}>}
      */
-    private function mapBucket(string $bucket, array $rows, string $seed): array
+    public function mapBucket(string $bucket, array $rows, string $seed): array
     {
         $visitors = [];
         $rowVisitors = [];
@@ -235,7 +216,7 @@ class FathomExportMapper
      *
      * @param  array<string, mixed>  $row
      */
-    private function visits(array $row): int
+    public function visits(array $row): int
     {
         return $this->int($row, 'visits', $this->int($row, 'uniques'));
     }
