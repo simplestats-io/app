@@ -99,11 +99,16 @@ it('stores the connection of the project from the session on the callback', func
         ->and(DB::table('gsc_connections')->value('access_token'))->not->toBe('access-token');
 });
 
-it('does not connect when the Search Console scope was not granted', function (): void {
+it('asks Google once more when the Search Console checkbox was not ticked, then gives up', function (): void {
     gscFakeGoogleUser(scopes: ['openid', 'email']);
 
     $this->withSession([GscConnectionController::SESSION_KEY => $this->project->uuid])
-        ->get(route('gsc-connections.store', ['code' => 'abc', 'state' => 'xyz']));
+        ->get(route('gsc-connections.store', ['code' => 'abc', 'state' => 'xyz']))
+        ->assertRedirect(route('gsc-connections.create', $this->project));
+
+    $this->withSession([GscConnectionController::SESSION_KEY => $this->project->uuid])
+        ->get(route('gsc-connections.store', ['code' => 'abc', 'state' => 'xyz']))
+        ->assertRedirect(route('projects.show', $this->project));
 
     expect($this->project->gscConnection()->exists())->toBeFalse();
 });

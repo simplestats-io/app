@@ -18,6 +18,8 @@ class GscConnectionController extends Controller
 {
     public const string SESSION_KEY = 'gsc.project';
 
+    public const string RETRY_SESSION_KEY = 'gsc.scope_retried';
+
     public function create(Request $request, Project $project, GscConnectionService $connections): SymfonyRedirectResponse
     {
         $this->authorize('update', $project);
@@ -59,10 +61,19 @@ class GscConnectionController extends Controller
         }
 
         if (! $googleUser instanceof GoogleUser || ! in_array(GscApiService::SCOPE, $googleUser->approvedScopes, true)) {
+            // Google's first consent screen shows the Search Console permission as an unticked
+            // checkbox next to the sign-in. Asking once more only shows the missing permission.
+            if (! $request->session()->pull(self::RETRY_SESSION_KEY)) {
+                $request->session()->put(self::RETRY_SESSION_KEY, true);
+
+                return to_route('gsc-connections.create', $project);
+            }
+
             return to_route('projects.show', $project)
                 ->dangerBanner('Search Console was not connected. On the Google screen, tick "View Search Console data for your verified sites" and connect again.');
         }
 
+        $request->session()->forget(self::RETRY_SESSION_KEY);
         $connection = $connections->connect($project, $request->user(), $googleUser);
 
         return to_route('projects.show', $project)
