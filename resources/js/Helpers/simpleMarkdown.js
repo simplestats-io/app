@@ -9,6 +9,10 @@ const escapeHtml = (text) => text
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+// Same-origin pages outside the app itself (self-hosted /docs redirects to the
+// public docs), so following them must not replace the dashboard tab.
+const NEW_TAB_PREFIXES = ['/docs', '/blog'];
+
 const renderLink = (match, label, url) => {
     // Injection hardening: tool results contain user-controlled strings
     // (referrer/campaign names, ...), so only same-origin URLs become
@@ -20,7 +24,11 @@ const renderLink = (match, label, url) => {
         return label === url ? url : `${label} (${url})`;
     }
 
-    return `<a href="${url}" class="text-indigo-600 dark:text-indigo-400 underline">${label}</a>`;
+    const path = url.slice(window.location.origin.length);
+    const opensNewTab = NEW_TAB_PREFIXES.some((prefix) => new RegExp(`^${prefix}([/?#.]|$)`).test(path));
+    const target = opensNewTab ? ' target="_blank" rel="noopener"' : '';
+
+    return `<a href="${url}"${target} class="text-indigo-600 dark:text-indigo-400 underline">${label}</a>`;
 };
 
 // LLMs often emit bare URLs instead of markdown links; linkify those too
