@@ -152,6 +152,25 @@ test('a fathom export with unknown columns is rejected before the import starts'
         ->toThrow(ValidationException::class);
 });
 
+test('a fathom export with the country dimension is accepted and stores the country like live tracking', function (): void {
+    $columns = 'date,referrer_hostname,pathname,country,country_code,pageviews,visits,uniques';
+
+    $dataImport = new DataImport;
+    $dataImport->type = DataImportType::FATHOM;
+    resolve(BaseStatsValidator::class)->validateImportFields($dataImport, explode(',', $columns));
+
+    // Fathom writes NUL bytes into both columns when it does not know the country
+    runImport(DataImportType::FATHOM, implode("\n", [
+        $columns,
+        '2026-10-15,,/,United States of America,US,2,2,2',
+        "2026-10-15,,/,\0\0,\0\0,1,1,1",
+    ])."\n", $this);
+
+    expect(StatsVisitor::count())->toBe(3)
+        ->and(StatsVisitor::whereNull('stats_location_country_id')->count())->toBe(1)
+        ->and(DB::table('stats_location_countries')->pluck('name')->all())->toBe(['United States (US)']);
+});
+
 test('tool imports are offered as cards, not as raw import types', function (): void {
     $this->get(route('data-import.index'))
         ->assertInertia(fn ($page) => $page

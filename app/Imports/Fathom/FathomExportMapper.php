@@ -26,7 +26,7 @@ class FathomExportMapper
     public const array DIMENSION_COLUMNS = [
         'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
         'referrer_hostname', 'referrer_pathname', 'hostname', 'ai_source',
-        'browser', 'country', 'region', 'city', 'device_type', 'operating_system',
+        'browser', 'country', 'country_code', 'region', 'city', 'device_type', 'operating_system',
     ];
 
     public const array METRIC_COLUMNS = ['pageviews', 'visits', 'uniques', 'bounce_rate', 'avg_time_on_page'];
@@ -190,7 +190,9 @@ class FathomExportMapper
      */
     private function visitorAttributes(array $row): array
     {
-        $countryCode = $this->value($row, 'country');
+        // the Country dimension exports the name as "country" and the ISO code as "country_code"
+        $country = $this->value($row, 'country');
+        $countryCode = $this->value($row, 'country_code') ?? $country;
         $countrySuffix = $countryCode && strlen($countryCode) === 2 ? ' ('.Str::upper($countryCode).')' : '';
 
         return [
@@ -201,7 +203,7 @@ class FathomExportMapper
             'track_campaign' => $this->value($row, 'utm_campaign'),
             'track_term' => $this->value($row, 'utm_term'),
             'track_content' => $this->value($row, 'utm_content'),
-            'location_country' => $countrySuffix ? $this->locationService->countryName((string) $countryCode).$countrySuffix : $countryCode,
+            'location_country' => $countrySuffix ? $this->locationService->countryName((string) $countryCode).$countrySuffix : $country,
             'location_region' => ($region = $this->value($row, 'region')) ? $region.$countrySuffix : null,
             'location_city' => ($city = $this->value($row, 'city')) ? $city.$countrySuffix : null,
             'device_type' => $this->deviceType($this->value($row, 'device_type')),
