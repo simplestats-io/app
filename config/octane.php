@@ -1,5 +1,6 @@
 <?php
 
+use App\Listeners\ChangeToCurrentReleaseDirectory;
 use App\Listeners\ResetDefaultTimezone;
 use Laravel\Octane\Contracts\OperationTerminated;
 use Laravel\Octane\Events\OperationReleased;
@@ -73,6 +74,7 @@ return [
             ...Octane::prepareApplicationForNextOperation(),
             ...Octane::prepareApplicationForNextRequest(),
             ResetDefaultTimezone::class,
+            ChangeToCurrentReleaseDirectory::class,
         ],
 
         RequestHandled::class => [
