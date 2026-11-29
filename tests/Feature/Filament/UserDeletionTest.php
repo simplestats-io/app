@@ -1,7 +1,9 @@
 <?php
 
 use App\Filament\Resources\Users\Actions\DeletePermanentlyAction;
+use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\UserResource;
 use App\Jobs\DeleteUserPermanently;
 use App\Models\Project;
 use App\Models\User;
@@ -120,4 +122,38 @@ it('warns when owned teams have other members', function (): void {
 
     expect(DeletePermanentlyAction::ownedTeamsWarning($this->user))->toContain('1 other member(s)')
         ->and(DeletePermanentlyAction::ownedTeamsWarning($this->admin))->toBe('');
+});
+
+it('offers the row actions on the edit page too', function (): void {
+    Livewire::test(EditUser::class, ['record' => $this->user->uuid])
+        ->assertActionVisible('impersonate')
+        ->assertActionVisible('delete')
+        ->assertActionVisible('deletePermanently');
+
+    Livewire::test(EditUser::class, ['record' => $this->admin->uuid])
+        ->assertActionHidden('impersonate')
+        ->assertActionHidden('delete')
+        ->assertActionHidden('deletePermanently');
+});
+
+it('returns to the user list after deleting from the edit page', function (): void {
+    Queue::fake();
+
+    Livewire::test(EditUser::class, ['record' => $this->user->uuid])
+        ->callAction('deletePermanently', [
+            'user' => $this->user->uuid,
+            'password' => 'password',
+        ])
+        ->callMountedAction()
+        ->assertRedirect(UserResource::getUrl('index'));
+
+    expect($this->user->fresh()->trashed())->toBeTrue();
+});
+
+it('returns to the user list after deactivating from the edit page', function (): void {
+    Livewire::test(EditUser::class, ['record' => $this->user->uuid])
+        ->callAction('delete')
+        ->assertRedirect(UserResource::getUrl('index'));
+
+    expect($this->user->fresh()->trashed())->toBeTrue();
 });

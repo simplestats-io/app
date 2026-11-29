@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Actions;
 
+use App\Filament\Resources\Users\UserResource;
 use App\Jobs\DeleteUserPermanently;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -9,6 +10,7 @@ use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Icons\Heroicon;
 
 class DeletePermanentlyAction extends Action
@@ -78,7 +80,7 @@ class DeletePermanentlyAction extends Action
                     ->modalSubmitActionLabel('Yes, delete permanently')
                     ->color('danger')
                     ->cancelParentActions()
-                    ->action(function (User $record): void {
+                    ->action(function (Action $action, HasActions $livewire, User $record): void {
                         // Soft-deleting first blocks the login and hides the user right away,
                         // the queued job then removes everything for good.
                         $record->delete();
@@ -90,6 +92,10 @@ class DeletePermanentlyAction extends Action
                             ->body("{$record->email} and all owned teams are being deleted.")
                             ->success()
                             ->send();
+
+                        if ($livewire instanceof EditRecord) {
+                            $action->redirect(UserResource::getUrl('index'));
+                        }
                     }),
             ])
             ->action(function (Action $action, HasActions $livewire): void {
