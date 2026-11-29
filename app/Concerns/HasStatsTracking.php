@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Helpers\AppHelper;
+use App\Helpers\DeviceNameHelper;
 use App\Helpers\PagePathHelper;
 use App\Models\BaseStat;
 use App\Models\Project;
@@ -10,7 +11,6 @@ use App\Services\LocationService;
 use App\Services\RefererService;
 use App\Services\StatsService;
 use DeviceDetector\DeviceDetector;
-use DeviceDetector\Parser\Client\Browser;
 use DeviceDetector\Parser\Device\AbstractDeviceParser;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\Context;
@@ -290,12 +290,7 @@ trait HasStatsTracking
                 $osName = ($osName && $osName !== 'UNK') ? $osName : null;
 
                 $clientName = $detector->getClient('name');
-                $clientName = ($clientName && $clientName !== 'UNK') ? $clientName : null;
-
-                // matomo groups Microsoft Edge inside the "Internet Explorer" family for
-                // historical reasons, so we identify it by name. Everything else falls
-                // back to the browser family lookup.
-                $browserFamily = $clientName ? Browser::getBrowserFamily((string) $clientName) : null;
+                $clientName = ($clientName && $clientName !== 'UNK') ? (string) $clientName : null;
 
                 return [
                     // Map matomo's granular device types to the three buckets previously
@@ -309,11 +304,7 @@ trait HasStatsTracking
                         default => null,
                     },
                     'device_platform' => $osName,
-                    'device_browser' => match (true) {
-                        $clientName === 'Microsoft Edge' => 'Microsoft Edge',
-                        in_array($browserFamily, ['Chrome', 'Firefox', 'Opera', 'Safari'], true) => $browserFamily,
-                        default => null,
-                    },
+                    'device_browser' => DeviceNameHelper::browser($clientName),
                 ];
             },
         );

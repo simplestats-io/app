@@ -337,15 +337,12 @@ In Fathom, create a new export with the following settings:
 
 ### How the Data Is Imported
 
-Fathom only exports totals (e.g. "on October 15, 12 visitors came from laravel-news.com and entered on `/blog`"), not individual visitors. We therefore rebuild one visitor per entry, with its referrer, UTM parameters and entry page, and distribute the page views among these visitors.
+Fathom only exports totals per page (e.g. "on October 15, 12 visitors came from laravel-news.com and viewed `/blog`"), not individual visitors. We therefore rebuild one visitor per page visitor of a row, with its referrer, UTM parameters and that page as entry page, and distribute the page views among these visitors.
 
 As a result, the following numbers match your Fathom dashboard per day (or per hour with hourly grouping):
 
-- visitors
 - page views and viewers per page
-- entry pages
-- referrers and UTM parameters
 
-The time of day within a day, and with it the **bounce rate**, is an approximation.
+The export does not say on which page a visitor entered or how many pages one visitor viewed. A visitor who viewed several pages on one day is therefore imported once per page. For a site where many visitors view more than one page, the imported **visitors** (also per referrer and UTM parameter) and **entry pages** are higher than in Fathom. The time of day within a day, and with it the **bounce rate**, is an approximation.
 
 The import creates visitors and page views, so it counts like a [visitor import](#importing-visitor-data) against your plan. Rolling back a Fathom import removes all of its visitors and page views.

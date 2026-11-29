@@ -13,6 +13,7 @@ use App\Validators\BaseStatsValidator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -186,6 +187,52 @@ test('a fathom export has to be a csv file', function (): void {
         'type' => DataImportType::FATHOM->value,
         'file' => UploadedFile::fake()->create('export.xlsx', 10, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
     ])->assertSessionHasErrors('file');
+});
+
+test('a fathom export with NUL bytes for an unknown country can be uploaded', function (): void {
+    Queue::fake();
+
+    $csv = "date,pathname,country,country_code,pageviews,visits,uniques\n2026-10-15,/,\0\0,\0\0,1,1,1\n";
+
+    $this->post(route('data-import.store'), [
+        'project_id' => $this->project->uuid,
+        'type' => DataImportType::FATHOM->value,
+        'file' => UploadedFile::fake()->createWithContent('export.csv', $csv),
+    ])->assertSessionHasNoErrors();
+
+    Queue::assertPushed(ProcessDataImportJob::class);
+});
+
+test('two spellings of one page are counted as one page of the visitor', function (): void {
+    runImport(DataImportType::FATHOM, implode("\n", [
+        'date,pathname,pageviews,visits,uniques',
+        '2026-10-15,/daily/,1,1,1',
+        '2026-10-15,/daily,2,0,1',
+    ])."\n", $this);
+
+    expect(StatsVisitor::count())->toBe(1)
+        ->and(DB::table('stats_visitor_pages')->where('project_id', $this->project->id)->count())->toBe(1)
+        ->and(viewTotals($this->project))->toBe(['views' => 3, 'viewers' => 1]);
+});
+
+test('the visitors of a fathom day stay on that day when daylight saving time starts', function (): void {
+    $this->team->update(['timezone' => 'Europe/Berlin']);
+
+    runImport(DataImportType::FATHOM, "date,pathname,pageviews,visits,uniques\n2026-03-29,/,24,24,24\n", $this);
+
+    expect(StatsVisitor::query()->pluck('time')->map(fn (string $time): string => substr($time, 0, 10))->unique()->all())
+        ->toBe(['2026-03-29']);
+});
+
+test('fathom names of operating systems and browsers are stored like live tracking', function (): void {
+    runImport(DataImportType::FATHOM, implode("\n", [
+        'date,pathname,operating_system,browser,pageviews,visits,uniques',
+        '2026-10-15,/,OS X,Edge,1,1,1',
+        '2026-10-15,/a,AndroidOS,Samsung Internet,1,1,1',
+    ])."\n", $this);
+
+    expect(DB::table('stats_device_platforms')->orderBy('name')->pluck('name')->all())->toBe(['Android', 'Mac'])
+        ->and(DB::table('stats_device_browsers')->orderBy('name')->pluck('name')->all())->toBe(['Chrome', 'Microsoft Edge']);
 });
 
 test('a fathom export that is not sorted by date keeps every visitor', function (): void {

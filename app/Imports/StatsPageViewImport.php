@@ -118,13 +118,20 @@ class StatsPageViewImport implements StatsImporter, ToCollection, WithChunkReadi
                 $this->lowestImportedDate = $visitorTime;
             }
 
-            $viewItems[] = [
+            $page = Str::limit($page, 252);
+            $lastViewedAt = blank($item['time'] ?? null)
+                ? $visitorTime->getTimestamp()
+                : CarbonImmutable::parse($item['time'])->getTimestamp();
+
+            // two spellings of one page ("/daily/" and "/daily") become one row after the
+            // normalization, and one batch must not upsert the same visitor and page twice
+            $key = $item['visitor_hash']."\0".$page;
+
+            $viewItems[$key] = [
                 'visitor_hash' => $item['visitor_hash'],
-                'page' => Str::limit($page, 252),
-                'views' => $item['views'],
-                'last_viewed_at' => blank($item['time'] ?? null)
-                    ? $visitorTime->getTimestamp()
-                    : CarbonImmutable::parse($item['time'])->getTimestamp(),
+                'page' => $page,
+                'views' => ($viewItems[$key]['views'] ?? 0) + $item['views'],
+                'last_viewed_at' => max($viewItems[$key]['last_viewed_at'] ?? 0, $lastViewedAt),
             ];
         }
 
@@ -135,7 +142,7 @@ class StatsPageViewImport implements StatsImporter, ToCollection, WithChunkReadi
         resolve(StatsViewIngestService::class)->ingest(
             $this->dataImport->project,
             (string) Str::uuid(),
-            $viewItems,
+            array_values($viewItems),
             'import',
             retryUnmatched: false,
         );

@@ -2,6 +2,7 @@
 
 namespace App\Imports\Fathom;
 
+use App\Helpers\DeviceNameHelper;
 use App\Services\LocationService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -11,15 +12,17 @@ use Illuminate\Support\Str;
  * page view imports. Fathom only exports aggregates (date x dimensions x page with
  * pageviews / visits / uniques), so the visitors are synthesized:
  *
- * - every "visit" (Fathom: Entries) becomes one visitor that entered on the row's page,
- *   carrying the row's referrer/UTMs/device/location, so visitors, entry pages and
- *   sources match Fathom exactly per bucket
+ * - every "visit" becomes one visitor that entered on the row's page, carrying the row's
+ *   referrer/UTMs/device/location
  * - "uniques" above the visits are other visitors of the same bucket that also opened
- *   the page (same source preferred), so unique viewers per page match too
+ *   the page (same source preferred)
  * - the remaining pageviews are repeat views of the row's viewers
  *
- * Visitor times are spread evenly over the bucket (day or hour). Hour of day and
- * bounce rate are therefore approximations, all totals are exact.
+ * Fathom labels "visits" as Entries, but grouped by page it holds the page's visitors, the
+ * same number as "uniques" (issue #414). A visitor of several pages therefore becomes one
+ * visitor per page: page views and viewers per page match Fathom, visitors and entry pages
+ * are too high. Visitor times are spread evenly over the bucket (day or hour), so hour of
+ * day and bounce rate are approximations.
  */
 class FathomExportMapper
 {
@@ -128,7 +131,8 @@ class FathomExportMapper
     private function visitorRows(string $bucket, array $visitors): array
     {
         $start = CarbonImmutable::parse($bucket);
-        $length = Str::contains($bucket, ':') ? 3600 : 86400;
+        // a day is 23 or 25 hours long when daylight saving time starts or ends
+        $length = Str::contains($bucket, ':') ? 3600 : (int) $start->diffInSeconds($start->addDay());
         $count = count($visitors);
         $rows = [];
         $position = 0;
@@ -188,8 +192,8 @@ class FathomExportMapper
             'location_region' => ($region = $this->value($row, 'region')) ? $region.$countrySuffix : null,
             'location_city' => ($city = $this->value($row, 'city')) ? $city.$countrySuffix : null,
             'device_type' => $this->deviceType($this->value($row, 'device_type')),
-            'device_platform' => $this->value($row, 'operating_system'),
-            'device_browser' => $this->value($row, 'browser'),
+            'device_platform' => DeviceNameHelper::fathomPlatform($this->value($row, 'operating_system')),
+            'device_browser' => DeviceNameHelper::browser($this->value($row, 'browser')),
         ];
     }
 
@@ -214,7 +218,7 @@ class FathomExportMapper
     }
 
     /**
-     * Fathom names the entries metric "visits". Exports without it fall back to uniques.
+     * Exports without the "visits" column fall back to uniques.
      *
      * @param  array<string, mixed>  $row
      */

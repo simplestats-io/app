@@ -56,8 +56,11 @@ class DataImportRequest extends FormRequest
             ],
             'file' => [
                 'required',
-                // the Fathom import streams the CSV as Fathom exports it
-                File::types($this->input('type') === DataImportType::FATHOM->value ? ['csv', 'txt'] : self::MIMETYPES),
+                // Fathom writes NUL bytes for an unknown country, so its CSV is detected as binary:
+                // only the extension is checked, the import reads the file as CSV anyway
+                $this->input('type') === DataImportType::FATHOM->value
+                    ? File::default()->extensions(['csv', 'txt'])
+                    : File::types(self::MIMETYPES),
             ],
         ];
     }

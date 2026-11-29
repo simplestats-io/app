@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DataImportType;
 use App\Helpers\ImportHelper;
 use App\Http\DataProviders\DataImportIndexDataProvider;
 use App\Http\Requests\DataImportRequest;
@@ -32,6 +33,10 @@ class DataImportController extends Controller
         $validated = $request->validated();
         $file = $validated['file'];
         unset($validated['file']);
+
+        if ($validated['type'] === DataImportType::FATHOM->value) {
+            ImportHelper::stripNulBytes($file);
+        }
 
         $dataImport = new DataImport(array_merge([
             'created_by' => $request->user()->id,
