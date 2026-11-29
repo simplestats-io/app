@@ -2,6 +2,29 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.12.1 - 2026-11-29
+
+### Fixed
+
+- Fathom import: exports with the Country dimension are accepted. The `country_code` column is used for the location, so countries, regions and cities are stored like live tracking ("United States (US)").
+- Fathom import: large exports (several years, hundreds of thousands of rows) can be uploaded and imported. The upload counts rows without loading the file, and the import streams the CSV bucket by bucket instead of holding it in memory.
+- Data imports in general: counting the rows of an upload no longer loads the whole file.
+
+### Upgrade notes
+
+- The Fathom import now only accepts CSV files (`csv`, `txt`), which is the format Fathom exports.
+
+### What's Changed
+
+* Accept the country code column of a Fathom export by @joelclermont in https://github.com/simplestats-io/app/pull/411
+* Import large Fathom exports without loading the whole file by @joelclermont in https://github.com/simplestats-io/app/pull/412
+
+### New Contributors
+
+* @joelclermont made their first contribution in https://github.com/simplestats-io/app/pull/411
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.12.0...v7.12.1
+
 ## v7.12.0 - 2026-11-29
 
 ### Added
