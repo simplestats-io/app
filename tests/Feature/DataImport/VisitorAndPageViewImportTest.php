@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\DataImportType;
+use App\Helpers\ImportHelper;
 use App\Jobs\ProcessDataImportJob;
 use App\Models\DataImport;
 use App\Models\Project;
@@ -9,6 +10,7 @@ use App\Models\StatsUser;
 use App\Models\StatsVisitor;
 use App\Models\User;
 use App\Validators\BaseStatsValidator;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -142,6 +144,72 @@ test('a fathom export keeps visitors, page views, entry pages and sources exact 
         ->and(StatsVisitor::where('data_import_id', $dataImport->id)->count())->toBe(7)
         ->and($dataImport->rows_max)->toBe(7)
         ->and($dataImport->rows_imported)->toBe(7);
+});
+
+test('a large fathom export is streamed instead of loaded into memory', function (): void {
+    // rows without traffic keep the test fast, the reader still has to get through them
+    $csv = implode("\n", [
+        'date,referrer_hostname,pathname,pageviews,visits,uniques',
+        '2026-10-15,,/,3,2,2',
+        ...array_fill(0, 20000, '2026-10-15,,/empty,0,0,0'),
+        '2026-10-15,www.google.com,/daily,2,0,1',
+        '2026-10-16,,/,1,1,1',
+    ])."\n";
+
+    memory_reset_peak_usage();
+    $before = memory_get_peak_usage();
+
+    $dataImport = runImport(DataImportType::FATHOM, $csv, $this);
+
+    expect(memory_get_peak_usage() - $before)->toBeLessThan(16 * 1024 * 1024)
+        ->and(StatsVisitor::count())->toBe(3)
+        ->and(viewTotals($this->project))->toBe(['views' => 6, 'viewers' => 3])
+        ->and($dataImport->rows_max)->toBe(3)
+        ->and($dataImport->rows_imported)->toBe(3);
+});
+
+test('a fathom export with an invalid row is rejected before anything is imported', function (): void {
+    $csv = implode("\n", [
+        'date,pathname,pageviews,visits,uniques',
+        '2026-10-15,/,1,1,1',
+        '2026-10-16,/,,1,1',
+    ])."\n";
+
+    expect(fn (): DataImport => runImport(DataImportType::FATHOM, $csv, $this))
+        ->toThrow(ValidationException::class, 'The 3.pageviews field is required.')
+        ->and(StatsVisitor::count())->toBe(0);
+});
+
+test('a fathom export has to be a csv file', function (): void {
+    $this->post(route('data-import.store'), [
+        'project_id' => $this->project->uuid,
+        'type' => DataImportType::FATHOM->value,
+        'file' => UploadedFile::fake()->create('export.xlsx', 10, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+    ])->assertSessionHasErrors('file');
+});
+
+test('a fathom export that is not sorted by date keeps every visitor', function (): void {
+    $csv = implode("\n", [
+        'date,pathname,pageviews,visits,uniques',
+        '2026-10-15,/,1,1,1',
+        '2026-10-16,/,1,1,1',
+        '2026-10-15,/,1,1,1',
+    ])."\n";
+
+    runImport(DataImportType::FATHOM, $csv, $this);
+
+    expect(StatsVisitor::count())->toBe(3)
+        ->and(viewTotals($this->project))->toBe(['views' => 3, 'viewers' => 3]);
+});
+
+test('the rows of an upload are counted without loading the file', function (): void {
+    $file = UploadedFile::fake()->createWithContent('export.csv', "date,pathname,pageviews\n".str_repeat("2026-10-15,/,1\n", 20000));
+
+    memory_reset_peak_usage();
+    $before = memory_get_peak_usage();
+
+    expect(ImportHelper::countImportRows($file))->toBe(20000)
+        ->and(memory_get_peak_usage() - $before)->toBeLessThan(8 * 1024 * 1024);
 });
 
 test('a fathom export with unknown columns is rejected before the import starts', function (): void {

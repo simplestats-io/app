@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Contracts\StatsImporter;
+use App\Contracts\StreamsImportFile;
 use App\Exceptions\ImportCanceledException;
 use App\Helpers\AppHelper;
 use App\Mail\DataImportCanceled;
@@ -69,7 +70,9 @@ class ProcessDataImportJob extends TrackableJob implements ShouldQueue
         $importer = $this->dataImport->type->getImporter($this->dataImport);
 
         try {
-            Excel::import($importer, $this->filepath);
+            $importer instanceof StreamsImportFile
+                ? $importer->import($this->filepath)
+                : Excel::import($importer, $this->filepath);
             $this->processPostImport($importer);
             Mail::to($this->dataImport->createdBy->email)->queue(new DataImportCompleted($this->dataImport));
         } catch (Throwable $e) {
