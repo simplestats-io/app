@@ -2,6 +2,30 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.12.0 - 2026-11-29
+
+### Added
+
+- Google Search Console integration: connect a project to Search Console and see which Google keywords bring visitors in a new Keywords tab of the Tracking card, with clicks, impressions, CTR, average position and an estimated revenue per keyword. The property matching the project domain is linked automatically, up to 16 months of history are imported and the keywords update daily.
+- Projects with Google traffic that are not connected yet get a Keywords tab inviting to connect Search Console.
+- Ask AI and the MCP server can break down stats by Google keyword.
+
+### Upgrade notes
+
+- Three new migrations, run automatically by the Docker image.
+- Self-hosted: the integration only shows up once you configure your own Google OAuth client (`GSC_GOOGLE_CLIENT_ID` / `GSC_GOOGLE_CLIENT_SECRET`), see [Google Search Console](https://simplestats.io/docs/google-search-console.html). Nothing to do if you do not want it.
+
+### What's Changed
+
+* Google Search Console keywords by @Sairahcaz in https://github.com/simplestats-io/app/pull/409
+* Fix CLA allowlist casing by @Sairahcaz in https://github.com/simplestats-io/app/pull/410
+
+### New Contributors
+
+* @Sairahcaz made their first contribution in https://github.com/simplestats-io/app/pull/409
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.11.0...v7.12.0
+
 ## v7.11.0 - 2026-11-27
 
 ### Added
