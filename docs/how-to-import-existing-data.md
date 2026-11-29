@@ -177,7 +177,7 @@ The following fields are allowed:
 | **gross**         | _numeric_ `required` | The gross amount of the payment in cents.<br/>(e.g.: $1 = 100 Cent)                  |
 | **net**           | _numeric_ `required` | The net amount of the payment in cents.<br/>(e.g.: $1 = 100 Cent).                   |
 | **currency**      | _string_ `required`  | The **ISO-4217** currency code of the payment.<br/>(e.g.: EUR, USD, GBP ...)         |
-| **subscription_interval** | _string_ `nullable` | The billing interval for subscription payments: `month` or `year`. Omit or `null` for one-time payments. |
+| **subscription_interval** | _string_ `nullable` | The billing interval for subscription payments: `month`, `quarter` or `year`. Omit or `null` for one-time payments. |
 | **subscription_plan** | _string_ `nullable` | The subscription plan the payment belongs to (free-form, e.g. `Starter`, `Business`). Omit or `null` for one-time payments. |
 
 Assuming the table is called `transactions`, here is an **example** of how such an SQL query may look like:

@@ -17,7 +17,7 @@ class MrrByPlanSqlBuilder extends BaseSqlBuilder
                 lr.subscription_plan AS plan,
                 COUNT(*) AS subscribers,
                 COALESCE(SUM('.$this->mrrMonthlyAmount().'), 0) AS mrr'
-            .$this->activeSubscriptionsFrom("<= ':asOfDate'", "':monthWindowStart'", "':yearWindowStart'", ['stats.subscription_plan']).'
+            .$this->activeSubscriptionsFrom("<= ':asOfDate'", $this->snapshotWindowStarts(), ['stats.subscription_plan']).'
             GROUP BY lr.subscription_plan
             ORDER BY mrr DESC';
     }

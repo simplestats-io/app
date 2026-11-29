@@ -38,8 +38,8 @@ class StatsUserService
         // Mirrors the MRR active-subscription rule (BaseSqlBuilder::activeSubscriptionsFrom):
         // a plan only counts while the latest recurring payment is within its interval
         // plus grace, otherwise the user churned and current_plan stays NULL.
-        $monthWindowStart = now()->subMonth()->subDays(StatsService::MRR_ACTIVE_GRACE_DAYS);
-        $yearWindowStart = now()->subYear()->subDays(StatsService::MRR_ACTIVE_GRACE_DAYS);
+        $activeWindows = collect(SubscriptionInterval::cases())
+            ->map(fn (SubscriptionInterval $interval): array => [$interval->value, StatsService::mrrWindowStart(now(), $interval)]);
 
         return StatsUser::query()
             ->where('registered', true)
@@ -74,8 +74,8 @@ class StatsUserService
                 // in-window payment (e.g. a yearly one) after a plan switch that churned.
                 'current_plan' => StatsPayment::query()
                     ->selectRaw(
-                        'CASE WHEN (subscription_interval = ? AND time > ?) OR (subscription_interval = ? AND time > ?) THEN subscription_plan END',
-                        [SubscriptionInterval::MONTH->value, $monthWindowStart, SubscriptionInterval::YEAR->value, $yearWindowStart],
+                        'CASE WHEN '.$activeWindows->map(fn (): string => '(subscription_interval = ? AND time > ?)')->implode(' OR ').' THEN subscription_plan END',
+                        $activeWindows->flatten()->all(),
                     )
                     ->whereColumn('stats_payments.stats_user_id', 'stats_users.id')
                     ->whereColumn('stats_payments.project_id', 'stats_users.project_id')

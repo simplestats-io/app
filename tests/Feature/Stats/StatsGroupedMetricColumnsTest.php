@@ -207,6 +207,38 @@ it('computes a per-dimension MRR snapshot when withMrr is enabled', function ():
         ->and((float) $row['arps'])->toBe(20.0);
 });
 
+it('normalises a quarterly subscription to net/3 in the per-dimension MRR snapshot', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-06-15 12:00:00'));
+
+    $this->project->update(['usage' => $this->project->usage | Project::USAGE_SUBSCRIPTION]);
+
+    $sourceId = makeSource($this->team->id, 'newsletter');
+
+    insertSourceUser($this->team->id, $this->pid, $sourceId, 'u1', '2026-04-01 12:00:00');
+
+    // Paid two months before the snapshot: outside a month window, inside the quarter window.
+    StatsPayment::factory()->subscriptionQuarterly()->create([
+        'stats_user_id' => 'u1', 'stats_visitor_id' => null,
+        'team_id' => $this->team->id, 'project_id' => $this->pid,
+        'gross' => 90, 'net' => 90,
+        'time' => '2026-04-10 12:00:00', 'time_utc' => '2026-04-10 12:00:00',
+    ]);
+
+    $filter = new StatsFilterDto(
+        projectId: $this->pid, rangeAmount: 1, rangeType: StatsRangeType::MONTH,
+        rangeStart: CarbonImmutable::parse('2026-06-15'), comparison: '0',
+    );
+
+    $grouped = resolve(StatsAggregationsService::class)
+        ->getAggregatedGroupedData($filter, 'track_source', 'mrr', 10, withMrr: true);
+
+    $row = $grouped->firstWhere('name', 'newsletter');
+
+    expect($row)->not->toBeNull()
+        ->and((int) $row['subscribers'])->toBe(1)
+        ->and((float) $row['mrr'])->toBe(30.0);
+});
+
 it('omits MRR columns by default so the response stays backward compatible', function (): void {
     $sourceId = makeSource($this->team->id, 'newsletter');
     insertSourceVisitors($this->team->id, $this->pid, $sourceId, '2026-03-30 12:00:00', 3);

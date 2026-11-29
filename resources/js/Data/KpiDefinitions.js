@@ -14,7 +14,7 @@ export function getKpiDefinitions(rangeType) {
         mrr: {
             short: 'MRR',
             long: 'Monthly Recurring Revenue',
-            description: 'Active recurring revenue as of the end of the selected period, normalized to a monthly amount (yearly plans counted as net / 12).',
+            description: 'Active recurring revenue as of the end of the selected period, normalized to a monthly amount (quarterly plans counted as net / 3, yearly plans as net / 12).',
         },
         arr: {
             short: 'ARR',

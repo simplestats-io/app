@@ -4,6 +4,7 @@ namespace App\Builder;
 
 use App\Enums\SubscriptionInterval;
 use App\Enums\TrackablePerson;
+use App\Services\StatsService;
 
 abstract class BaseSqlBuilder
 {
@@ -17,11 +18,14 @@ abstract class BaseSqlBuilder
      * inner subquery via the `lr` alias.
      *
      * @param  string  $cutoff  time comparison including its operator, e.g. "<= ':asOfDate'" or "< $bucketEnd"
+     * @param  array<string, string>  $windowStarts  SQL for the start of the active window per interval value,
+     *                                               from snapshotWindowStarts() or bucketWindowStarts()
      */
-    protected function activeSubscriptionsFrom(string $cutoff, string $monthWindowStart, string $yearWindowStart, array $extraColumns = []): string
+    protected function activeSubscriptionsFrom(string $cutoff, array $windowStarts, array $extraColumns = []): string
     {
-        $month = SubscriptionInterval::MONTH->value;
-        $year = SubscriptionInterval::YEAR->value;
+        $activeWindows = collect(SubscriptionInterval::cases())
+            ->map(fn (SubscriptionInterval $interval): string => "(lr.subscription_interval = '$interval->value' AND lr.time > {$windowStarts[$interval->value]})")
+            ->implode("\n                OR ");
 
         $columns = implode(', ', [
             'stats.stats_user_id',
@@ -42,15 +46,49 @@ abstract class BaseSqlBuilder
                     AND stats.time $cutoff
                 ORDER BY stats.stats_user_id, stats.time DESC
             ) lr
-            WHERE (lr.subscription_interval = '$month' AND lr.time > $monthWindowStart)
-                OR (lr.subscription_interval = '$year' AND lr.time > $yearWindowStart)";
+            WHERE $activeWindows";
+    }
+
+    /**
+     * Window starts for an as-of snapshot: the placeholders that
+     * StatsService::mrrSnapshotWindowConditions() fills.
+     *
+     * @return array<string, string>
+     */
+    protected function snapshotWindowStarts(): array
+    {
+        return collect(SubscriptionInterval::cases())
+            ->mapWithKeys(fn (SubscriptionInterval $interval): array => [
+                $interval->value => "':".StatsService::mrrWindowStartKey($interval)."'",
+            ])
+            ->all();
+    }
+
+    /**
+     * Window starts relative to a bucket end, one interval plus grace before it. They
+     * differ per bucket, so they are computed in SQL.
+     *
+     * @return array<string, string>
+     */
+    protected function bucketWindowStarts(string $bucketEnd): array
+    {
+        $grace = StatsService::MRR_ACTIVE_GRACE_DAYS;
+
+        return collect(SubscriptionInterval::cases())
+            ->mapWithKeys(fn (SubscriptionInterval $interval): array => [
+                $interval->value => "($bucketEnd - INTERVAL '{$interval->months()} months' - INTERVAL '$grace days')",
+            ])
+            ->all();
     }
 
     protected function mrrMonthlyAmount(string $alias = 'lr'): string
     {
-        $year = SubscriptionInterval::YEAR->value;
+        $longerIntervals = collect(SubscriptionInterval::cases())
+            ->reject(fn (SubscriptionInterval $interval): bool => $interval->months() === 1)
+            ->map(fn (SubscriptionInterval $interval): string => "WHEN $alias.subscription_interval = '$interval->value' THEN $alias.net / {$interval->months()}.0")
+            ->implode(' ');
 
-        return "CASE WHEN $alias.subscription_interval = '$year' THEN $alias.net / 12.0 ELSE $alias.net END";
+        return "CASE $longerIntervals ELSE $alias.net END";
     }
 
     protected function medianDaysBetween(string $start, string $end): string

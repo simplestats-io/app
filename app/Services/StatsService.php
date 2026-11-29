@@ -5,6 +5,7 @@ namespace App\Services;
 use App\DTOs\StatsFilterDto;
 use App\Enums\ComparisonType;
 use App\Enums\StatsRangeType;
+use App\Enums\SubscriptionInterval;
 use App\Models\Campaign;
 use App\Models\Project;
 use App\Models\StatsCustomEventName;
@@ -28,6 +29,7 @@ use App\Models\StatsUser;
 use App\Models\StatsVisitor;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -268,11 +270,11 @@ class StatsService
     }
 
     /**
-     * The active-subscription window for an as-of MRR snapshot: a monthly sub counts
-     * while its last payment is within a month (plus grace), a yearly one within a
-     * year (plus grace). Single source of truth shared by the per-plan and
-     * per-dimension MRR builders. Defaults the as-of date to the range end capped at
-     * now, matching the headline MRR tile.
+     * The active-subscription window for an as-of MRR snapshot: a subscription counts
+     * while its last payment is within one interval (plus grace), e.g. a month for a
+     * monthly sub and a year for a yearly one. Single source of truth shared by the
+     * per-plan and per-dimension MRR builders. Defaults the as-of date to the range
+     * end capped at now, matching the headline MRR tile.
      *
      * @param  array<string, mixed>  $filterConditions
      * @return array<string, mixed>
@@ -282,10 +284,28 @@ class StatsService
         $asOfDate ??= min($filterConditions['endDateEnd'], now()->format(StatsRangeType::DATE_FORMAT));
         $asOf = CarbonImmutable::parse($asOfDate);
 
-        return array_merge($filterConditions, [
-            'asOfDate' => $asOfDate,
-            'monthWindowStart' => $asOf->subMonth()->subDays(self::MRR_ACTIVE_GRACE_DAYS)->format(StatsRangeType::DATE_FORMAT),
-            'yearWindowStart' => $asOf->subYear()->subDays(self::MRR_ACTIVE_GRACE_DAYS)->format(StatsRangeType::DATE_FORMAT),
-        ]);
+        $windowStarts = collect(SubscriptionInterval::cases())
+            ->mapWithKeys(fn (SubscriptionInterval $interval): array => [
+                self::mrrWindowStartKey($interval) => self::mrrWindowStart($asOf, $interval)->format(StatsRangeType::DATE_FORMAT),
+            ])
+            ->all();
+
+        return array_merge($filterConditions, ['asOfDate' => $asOfDate], $windowStarts);
+    }
+
+    /**
+     * The condition key, and SQL placeholder, of an interval's window start, e.g. "monthWindowStart".
+     */
+    public static function mrrWindowStartKey(SubscriptionInterval $interval): string
+    {
+        return $interval->value.'WindowStart';
+    }
+
+    /**
+     * A subscription is active while its last payment is later than one interval plus grace before the as-of date.
+     */
+    public static function mrrWindowStart(CarbonInterface $asOf, SubscriptionInterval $interval): CarbonInterface
+    {
+        return $asOf->subMonths($interval->months())->subDays(self::MRR_ACTIVE_GRACE_DAYS);
     }
 }

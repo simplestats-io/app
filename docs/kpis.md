@@ -64,7 +64,7 @@ If your project tracks **subscriptions**, SimpleStats turns your recurring payme
 
 | Key             | Short                       | Description                                                                                                                                                            |
 |-----------------|-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **MRR**         | Monthly Recurring Revenue   | Active recurring revenue as of the end of the selected period, normalized to a monthly amount (yearly plans counted as net / 12).                                     |
+| **MRR**         | Monthly Recurring Revenue   | Active recurring revenue as of the end of the selected period, normalized to a monthly amount (quarterly plans counted as net / 3, yearly plans as net / 12).                                     |
 | **ARR**         | Annual Recurring Revenue    | Annualized recurring revenue (MRR × 12).                                                                                                                              |
 | **SUBSCRIBERS** | Active Subscribers          | Number of users with an active recurring payment within its interval window as of the end of the selected period.                                                    |
 | **ARPS**        | Average Revenue Per Subscriber | Average monthly recurring revenue per active subscriber (MRR ÷ Subscribers).                                                                                       |
