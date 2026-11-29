@@ -2,6 +2,23 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.14.1 - 2026-11-29
+
+### Fixed
+
+- Fathom import: exports with NUL bytes for an unknown country can be uploaded.
+- Fathom import and page view import: two spellings of one page (e.g. `/daily/` and `/daily`) no longer stop the import with a database error.
+- Fathom import: on the day daylight saving time starts or ends, all visitors stay on that day.
+- Fathom import: operating system and browser names are stored like live tracking (e.g. "Mac" instead of "OS X"), so one system no longer shows up twice.
+- Fathom import docs: they explain that imported visitors and entry pages are higher than in Fathom for visitors who view several pages.
+- Ask AI: links to the docs and the blog open in a new tab.
+
+### What's Changed
+
+* Bump the npm-minor-and-patch group across 1 directory with 5 updates by @dependabot[bot] in https://github.com/simplestats-io/app/pull/415
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.14.0...v7.14.1
+
 ## v7.14.0 - 2026-11-29
 
 ### Added
