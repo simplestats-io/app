@@ -2,6 +2,14 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.13.1 - 2026-11-29
+
+### Fixed
+
+- Google Search Console: when the Search Console permission was left unticked on the Google consent screen, connecting now asks Google once more instead of showing an error.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.13.0...v7.13.1
+
 ## v7.13.0 - 2026-11-29
 
 ### Fixed
