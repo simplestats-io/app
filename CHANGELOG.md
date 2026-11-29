@@ -2,6 +2,23 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.14.0 - 2026-11-29
+
+### Added
+
+- Quarterly subscriptions: payments with `subscription_interval` set to `quarter` count in MRR (as net / 3), in the subscriber count and as the current plan of a user. A quarterly subscription stays active for three months plus the grace days after its latest payment. Accepted by the ingest API and the payment import.
+- The subscription intervals are now derived from one place, so further intervals are a small change.
+
+### Upgrade notes
+
+- Update your server before updating `simplestats-io/laravel-client` to the version that tracks quarterly subscriptions. An older server rejects quarterly payments.
+
+### What's Changed
+
+* Track quarterly subscriptions by @joelclermont in https://github.com/simplestats-io/app/pull/413
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.13.2...v7.14.0
+
 ## v7.13.2 - 2026-11-29
 
 ### Fixed
