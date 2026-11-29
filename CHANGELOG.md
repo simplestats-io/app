@@ -2,6 +2,18 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.13.0 - 2026-11-29
+
+### Fixed
+
+- Google Search Console keywords: impressions and average position now match Search Console. Searches that show several pages of your site (e.g. brand searches) were counted once per page. Reconnect Search Console on the project page (Disconnect, then Connect) to re-import the history with the corrected numbers.
+
+### Upgrade notes
+
+- One new migration, run automatically by the Docker image.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.12.1...v7.13.0
+
 ## v7.12.1 - 2026-11-29
 
 ### Fixed
