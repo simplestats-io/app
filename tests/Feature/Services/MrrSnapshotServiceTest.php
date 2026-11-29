@@ -87,6 +87,16 @@ it('counts a monthly subscription in full and a yearly one as net/12', function 
         ->and($snapshot['arr'])->toBe(1800.0);
 });
 
+it('counts a quarterly subscription as net/3', function (): void {
+    insertStatsUser('u-quarter', $this->team->id, $this->pid);
+    insertPayment('p-quarter', 'u-quarter', $this->team->id, $this->pid, 90, SubscriptionInterval::QUARTER, '2026-06-15 10:00:00');
+
+    $snapshot = $this->service->getMrrSnapshot(dayFilter($this->pid, '2026-06-21'));
+
+    expect($snapshot['mrr'])->toBe(30.0)
+        ->and($snapshot['arr'])->toBe(360.0);
+});
+
 it('deduplicates per user and only counts the latest recurring payment', function (): void {
     insertStatsUser('u-1', $this->team->id, $this->pid);
     insertPayment('p-old', 'u-1', $this->team->id, $this->pid, 30, SubscriptionInterval::MONTH, '2026-06-01 10:00:00');
@@ -105,6 +115,18 @@ it('drops a subscription whose last payment falls outside the interval window (c
     $snapshot = $this->service->getMrrSnapshot(dayFilter($this->pid, '2026-06-21'));
 
     expect($snapshot['mrr'])->toBe(0.0);
+});
+
+it('keeps a quarterly subscription active for three months plus grace', function (): void {
+    insertStatsUser('u-active', $this->team->id, $this->pid);
+    insertStatsUser('u-churned', $this->team->id, $this->pid);
+    // Snapshot as of 2026-06-21 12:00 -> the quarter window (three months + 3 grace days) starts 2026-03-18 12:00.
+    insertPayment('p-active', 'u-active', $this->team->id, $this->pid, 90, SubscriptionInterval::QUARTER, '2026-03-19 10:00:00');
+    insertPayment('p-churned', 'u-churned', $this->team->id, $this->pid, 60, SubscriptionInterval::QUARTER, '2026-03-17 10:00:00');
+
+    $snapshot = $this->service->getMrrSnapshot(dayFilter($this->pid, '2026-06-21'));
+
+    expect($snapshot['mrr'])->toBe(30.0);
 });
 
 it('ignores one-time payments', function (): void {
@@ -222,6 +244,17 @@ it('normalises yearly to net/12 and counts monthly in full per bucket', function
     expect(collect($series)->pluck('mrr')->all())->toBe([150.0]);
 });
 
+it('normalises quarterly to net/3 and keeps it for three monthly buckets', function (): void {
+    insertStatsUser('u-1', $this->team->id, $this->pid);
+    // One quarterly payment in January that is never renewed -> active for three months.
+    insertPayment('p-1', 'u-1', $this->team->id, $this->pid, 90, SubscriptionInterval::QUARTER, '2026-01-10 10:00:00');
+
+    $series = $this->service->getMrrTimeSeries(monthFilter($this->pid, '2026-06-21', 6));
+
+    // Buckets ordered newest first: 06, 05, 04, 03, 02, 01.
+    expect(collect($series)->pluck('mrr')->all())->toBe([0.0, 0.0, 0.0, 30.0, 30.0, 30.0]);
+});
+
 it('attributes the MRR line per channel via the source filter', function (): void {
     $sourceId = DB::table('stats_track_sources')->insertGetId([
         'team_id' => $this->team->id,
@@ -292,6 +325,19 @@ it('classifies a new subscription and its later churn as movements', function ()
         ->and(collect($movements)->sum('reactivation'))->toBe(0.0)
         ->and(collect($movements)->firstWhere('new', 30.0)['starting_mrr'])->toBe(0.0)
         ->and(collect($movements)->firstWhere('new', 30.0)['ending_mrr'])->toBe(30.0);
+});
+
+it('classifies an unrenewed quarterly subscription as churn after three months', function (): void {
+    insertStatsUser('u-1', $this->team->id, $this->pid);
+    insertPayment('p-1', 'u-1', $this->team->id, $this->pid, 90, SubscriptionInterval::QUARTER, '2026-01-10 10:00:00');
+
+    $movements = collect($this->service->getMrrMovements(monthFilter($this->pid, '2026-06-21', 6)));
+
+    expect($movements->sum('new'))->toBe(30.0)
+        ->and($movements->sum('churn'))->toBe(30.0)
+        ->and($movements->where('ending_mrr', 30.0))->toHaveCount(3)
+        ->and($movements->firstWhere('churn', 30.0)['starting_mrr'])->toBe(30.0)
+        ->and($movements->firstWhere('churn', 30.0)['ending_mrr'])->toBe(0.0);
 });
 
 it('classifies plan changes as expansion and contraction', function (): void {

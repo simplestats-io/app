@@ -9,6 +9,7 @@ enum SubscriptionInterval: string
     use UsefulEnums;
 
     case MONTH = 'month';
+    case QUARTER = 'quarter';
     case YEAR = 'year';
 
     public static function toOptions(): array

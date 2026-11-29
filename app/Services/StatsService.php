@@ -269,10 +269,11 @@ class StatsService
 
     /**
      * The active-subscription window for an as-of MRR snapshot: a monthly sub counts
-     * while its last payment is within a month (plus grace), a yearly one within a
-     * year (plus grace). Single source of truth shared by the per-plan and
-     * per-dimension MRR builders. Defaults the as-of date to the range end capped at
-     * now, matching the headline MRR tile.
+     * while its last payment is within a month (plus grace), a quarterly one within
+     * three months (plus grace), a yearly one within a year (plus grace). Single
+     * source of truth shared by the per-plan and per-dimension MRR builders.
+     * Defaults the as-of date to the range end capped at now, matching the
+     * headline MRR tile.
      *
      * @param  array<string, mixed>  $filterConditions
      * @return array<string, mixed>
@@ -285,6 +286,7 @@ class StatsService
         return array_merge($filterConditions, [
             'asOfDate' => $asOfDate,
             'monthWindowStart' => $asOf->subMonth()->subDays(self::MRR_ACTIVE_GRACE_DAYS)->format(StatsRangeType::DATE_FORMAT),
+            'quarterWindowStart' => $asOf->subMonths(3)->subDays(self::MRR_ACTIVE_GRACE_DAYS)->format(StatsRangeType::DATE_FORMAT),
             'yearWindowStart' => $asOf->subYear()->subDays(self::MRR_ACTIVE_GRACE_DAYS)->format(StatsRangeType::DATE_FORMAT),
         ]);
     }

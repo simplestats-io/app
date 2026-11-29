@@ -16,9 +16,9 @@ use App\Services\StatsService;
  * (interval + orig currency/net, falling back to the converted net for payments
  * made in the team currency), so the movement classification can tell FX
  * conversion jitter between renewals from a real up/downgrade. Each bucket end re-runs the snapshot logic (DISTINCT ON per user,
- * interval + MRR_ACTIVE_GRACE_DAYS window, yearly normalised to net / 12). The
- * LATERAL is LEFT joined so empty buckets still emit a row (null user) and the
- * caller keeps every bucket in the grid.
+ * interval + MRR_ACTIVE_GRACE_DAYS window, quarterly normalised to net / 3 and
+ * yearly to net / 12). The LATERAL is LEFT joined so empty buckets still emit a
+ * row (null user) and the caller keeps every bucket in the grid.
  */
 class MrrPerUserBucketSqlBuilder extends BaseSqlBuilder
 {
@@ -31,6 +31,7 @@ class MrrPerUserBucketSqlBuilder extends BaseSqlBuilder
         // is measured as-of today, not as-of the (future) calendar bucket end.
         $bucketEnd = '(LEAST('.$this->getDateInterval('add', 'ds.date_seq', 1, ':intervalType').", ':nowCap'::timestamp))";
         $monthWindow = "($bucketEnd - INTERVAL '1 month' - INTERVAL '$grace days')";
+        $quarterWindow = "($bucketEnd - INTERVAL '3 months' - INTERVAL '$grace days')";
         $yearWindow = "($bucketEnd - INTERVAL '1 year' - INTERVAL '$grace days')";
 
         return "
@@ -53,7 +54,7 @@ class MrrPerUserBucketSqlBuilder extends BaseSqlBuilder
                     lr.stats_user_id,
                     '.$this->mrrMonthlyAmount()." AS mrr,
                     lr.subscription_interval || ':' || COALESCE(lr.orig_currency || ':' || lr.orig_net::text, lr.net::text) AS amount_signature"
-                    .$this->activeSubscriptionsFrom("< $bucketEnd", $monthWindow, $yearWindow, ['stats.orig_net', 'stats.orig_currency']).'
+                    .$this->activeSubscriptionsFrom("< $bucketEnd", $monthWindow, $quarterWindow, $yearWindow, ['stats.orig_net', 'stats.orig_currency']).'
             ) active ON TRUE
             ORDER BY date_clear ASC, active.stats_user_id
         ';

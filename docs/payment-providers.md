@@ -54,7 +54,7 @@ It shows the active provider and tells you when its package is missing or when a
 - **Only completed payments.** Pending or failed payments are skipped, an authorization without capture as well.
 - **Refunds** update the payment to the amount that is left. A full refund removes the payment, so it no longer counts as revenue, paying user or subscription.
 - **Gross and net.** Net is the gross amount without the tax share.
-- **Subscriptions.** Monthly and yearly plans are tracked with their interval and plan name, which powers MRR and ARR. Other billing cycles (weekly, quarterly) count as one time payments.
+- **Subscriptions.** Monthly, quarterly and yearly plans are tracked with their interval and plan name, which powers MRR and ARR. Other billing cycles (weekly, half-yearly) count as one time payments.
 
 ## Cashier Stripe
 

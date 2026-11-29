@@ -18,9 +18,10 @@ abstract class BaseSqlBuilder
      *
      * @param  string  $cutoff  time comparison including its operator, e.g. "<= ':asOfDate'" or "< $bucketEnd"
      */
-    protected function activeSubscriptionsFrom(string $cutoff, string $monthWindowStart, string $yearWindowStart, array $extraColumns = []): string
+    protected function activeSubscriptionsFrom(string $cutoff, string $monthWindowStart, string $quarterWindowStart, string $yearWindowStart, array $extraColumns = []): string
     {
         $month = SubscriptionInterval::MONTH->value;
+        $quarter = SubscriptionInterval::QUARTER->value;
         $year = SubscriptionInterval::YEAR->value;
 
         $columns = implode(', ', [
@@ -43,14 +44,20 @@ abstract class BaseSqlBuilder
                 ORDER BY stats.stats_user_id, stats.time DESC
             ) lr
             WHERE (lr.subscription_interval = '$month' AND lr.time > $monthWindowStart)
+                OR (lr.subscription_interval = '$quarter' AND lr.time > $quarterWindowStart)
                 OR (lr.subscription_interval = '$year' AND lr.time > $yearWindowStart)";
     }
 
     protected function mrrMonthlyAmount(string $alias = 'lr'): string
     {
+        $quarter = SubscriptionInterval::QUARTER->value;
         $year = SubscriptionInterval::YEAR->value;
 
-        return "CASE WHEN $alias.subscription_interval = '$year' THEN $alias.net / 12.0 ELSE $alias.net END";
+        return "CASE
+            WHEN $alias.subscription_interval = '$year' THEN $alias.net / 12.0
+            WHEN $alias.subscription_interval = '$quarter' THEN $alias.net / 3.0
+            ELSE $alias.net
+        END";
     }
 
     protected function medianDaysBetween(string $start, string $end): string

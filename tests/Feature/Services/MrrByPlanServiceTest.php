@@ -99,6 +99,16 @@ it('normalises a yearly plan to net/12', function (): void {
         ->and($rows[0])->toBe(['plan' => 'Annual', 'subscribers' => 1, 'mrr' => 100.0]);
 });
 
+it('normalises a quarterly plan to net/3', function (): void {
+    mbpInsertUser('u-quarter', $this->team->id, $this->pid);
+    mbpInsertPayment('p-quarter', 'u-quarter', $this->team->id, $this->pid, 90, SubscriptionInterval::QUARTER, 'Quarterly', '2026-06-15 10:00:00');
+
+    $rows = $this->service->getMrrByPlan(mbpFilter($this->pid, '2026-06-21'));
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0])->toBe(['plan' => 'Quarterly', 'subscribers' => 1, 'mrr' => 30.0]);
+});
+
 it('narrows the per-plan breakdown by channel filter', function (): void {
     $sourceId = DB::table('stats_track_sources')->insertGetId(['team_id' => $this->team->id, 'name' => 'google']);
 

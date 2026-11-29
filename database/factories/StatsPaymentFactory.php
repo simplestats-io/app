@@ -58,6 +58,11 @@ class StatsPaymentFactory extends Factory
         return $this->state(fn (): array => ['subscription_interval' => SubscriptionInterval::MONTH]);
     }
 
+    public function subscriptionQuarterly(): static
+    {
+        return $this->state(fn (): array => ['subscription_interval' => SubscriptionInterval::QUARTER]);
+    }
+
     public function subscriptionYearly(): static
     {
         return $this->state(fn (): array => ['subscription_interval' => SubscriptionInterval::YEAR]);

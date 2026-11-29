@@ -269,6 +269,41 @@ test('a yearly subscriber stays on their plan even when the last payment is mont
         );
 });
 
+test('a quarterly subscriber stays on their plan when the last payment is two months ago', function (): void {
+    $this->project->update(['usage' => Project::USAGE_VISITORS | Project::USAGE_USERS | Project::USAGE_PAYMENTS | Project::USAGE_SUBSCRIPTION]);
+
+    makePowerUser('quarterly', $this->project);
+
+    StatsPayment::factory()->subscriptionQuarterly()->create(['id' => 'q1', 'stats_user_id' => 'quarterly', 'team_id' => $this->team->id, 'project_id' => $this->project->id, 'gross' => 3000, 'net' => 2400, 'subscription_plan' => 'Pro Quarterly', 'time' => '2026-04-15 10:00:00']);
+
+    $this->get(route('power-users', ['project_id' => $this->project->id]))
+        ->assertInertia(fn ($page) => $page
+            ->has('powerUsers.data', 1, fn ($row) => $row
+                ->where('id', 'quarterly')
+                ->where('current_plan', 'Pro Quarterly')
+                ->etc()
+            )
+        );
+});
+
+test('a churned quarterly subscriber whose last payment is older than three months has no current plan', function (): void {
+    $this->project->update(['usage' => Project::USAGE_VISITORS | Project::USAGE_USERS | Project::USAGE_PAYMENTS | Project::USAGE_SUBSCRIPTION]);
+
+    makePowerUser('churned', $this->project);
+
+    // Test-now is 2026-06-21; the quarter window (interval + 3 grace days) starts 2026-03-18.
+    StatsPayment::factory()->subscriptionQuarterly()->create(['id' => 'q2', 'stats_user_id' => 'churned', 'team_id' => $this->team->id, 'project_id' => $this->project->id, 'gross' => 3000, 'net' => 2400, 'subscription_plan' => 'Pro Quarterly', 'time' => '2026-03-01 10:00:00']);
+
+    $this->get(route('power-users', ['project_id' => $this->project->id]))
+        ->assertInertia(fn ($page) => $page
+            ->has('powerUsers.data', 1, fn ($row) => $row
+                ->where('id', 'churned')
+                ->where('current_plan', null)
+                ->etc()
+            )
+        );
+});
+
 test('only the latest recurring payment decides activity, an older in-window yearly does not resurrect a churned monthly', function (): void {
     $this->project->update(['usage' => Project::USAGE_VISITORS | Project::USAGE_USERS | Project::USAGE_PAYMENTS | Project::USAGE_SUBSCRIPTION]);
 

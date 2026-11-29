@@ -17,6 +17,6 @@ class MrrSnapshotSqlBuilder extends BaseSqlBuilder
     {
         return '
             SELECT COALESCE(SUM('.$this->mrrMonthlyAmount().'), 0) AS mrr'
-            .$this->activeSubscriptionsFrom("<= ':asOfDate'", "':monthWindowStart'", "':yearWindowStart'");
+            .$this->activeSubscriptionsFrom("<= ':asOfDate'", "':monthWindowStart'", "':quarterWindowStart'", "':yearWindowStart'");
     }
 }

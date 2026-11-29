@@ -39,6 +39,7 @@ class StatsUserService
         // a plan only counts while the latest recurring payment is within its interval
         // plus grace, otherwise the user churned and current_plan stays NULL.
         $monthWindowStart = now()->subMonth()->subDays(StatsService::MRR_ACTIVE_GRACE_DAYS);
+        $quarterWindowStart = now()->subMonths(3)->subDays(StatsService::MRR_ACTIVE_GRACE_DAYS);
         $yearWindowStart = now()->subYear()->subDays(StatsService::MRR_ACTIVE_GRACE_DAYS);
 
         return StatsUser::query()
@@ -74,8 +75,12 @@ class StatsUserService
                 // in-window payment (e.g. a yearly one) after a plan switch that churned.
                 'current_plan' => StatsPayment::query()
                     ->selectRaw(
-                        'CASE WHEN (subscription_interval = ? AND time > ?) OR (subscription_interval = ? AND time > ?) THEN subscription_plan END',
-                        [SubscriptionInterval::MONTH->value, $monthWindowStart, SubscriptionInterval::YEAR->value, $yearWindowStart],
+                        'CASE WHEN (subscription_interval = ? AND time > ?) OR (subscription_interval = ? AND time > ?) OR (subscription_interval = ? AND time > ?) THEN subscription_plan END',
+                        [
+                            SubscriptionInterval::MONTH->value, $monthWindowStart,
+                            SubscriptionInterval::QUARTER->value, $quarterWindowStart,
+                            SubscriptionInterval::YEAR->value, $yearWindowStart,
+                        ],
                     )
                     ->whereColumn('stats_payments.stats_user_id', 'stats_users.id')
                     ->whereColumn('stats_payments.project_id', 'stats_users.project_id')

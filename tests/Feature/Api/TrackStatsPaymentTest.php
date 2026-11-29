@@ -280,6 +280,18 @@ test('subscription_interval is stored when provided', function (): void {
         ->and($payment->subscription_interval)->toBe(SubscriptionInterval::MONTH);
 });
 
+test('a quarterly subscription_interval is stored', function (): void {
+    $payload = subscriptionPaymentPayload(['subscription_interval' => 'quarter']);
+
+    $this->postJson('/api/v1/stats-payment', $payload, apiHeaders($this->token))->assertOk();
+
+    setPaymentProjectContext($this->project);
+
+    $payment = StatsPayment::where('id', $payload['id'])->first();
+    expect($payment)->not->toBeNull()
+        ->and($payment->subscription_interval)->toBe(SubscriptionInterval::QUARTER);
+});
+
 test('subscription_plan is stored when provided', function (): void {
     $payload = subscriptionPaymentPayload(['subscription_interval' => 'month', 'subscription_plan' => 'Business']);
 
