@@ -2,6 +2,14 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.13.2 - 2026-11-29
+
+### Fixed
+
+- Octane (FrankenPHP): requests now run in the current release directory, so features that start subprocesses (e.g. OG image generation) keep working after old releases are removed.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.13.1...v7.13.2
+
 ## v7.13.1 - 2026-11-29
 
 ### Fixed
