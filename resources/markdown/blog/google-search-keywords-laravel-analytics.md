@@ -1,14 +1,14 @@
 ---
 title: "Which Google Keywords Bring Paying Customers to Your Laravel App?"
 slug: "google-search-keywords-laravel-analytics"
-date: "2026-11-30"
+date: "2026-11-29"
 excerpt: "Google hides the search term of every visitor. SimpleStats now connects to Google Search Console and shows your keywords next to your other channels: clicks, ranking, and an estimate of the revenue each keyword brings."
 tags:
   - SEO
   - Google Search Console
   - Laravel
   - Analytics
-published: false
+published: true
 author_id: 1
 ---
 
