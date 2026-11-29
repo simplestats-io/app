@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-beforeEach(fn () => $this->originalCwd = getcwd());
+beforeEach(fn (): string|false => $this->originalCwd = getcwd());
 
 afterEach(fn (): bool => chdir($this->originalCwd));
 
