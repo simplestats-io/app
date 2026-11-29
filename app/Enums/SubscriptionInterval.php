@@ -12,6 +12,20 @@ enum SubscriptionInterval: string
     case QUARTER = 'quarter';
     case YEAR = 'year';
 
+    /**
+     * The length of one billing period in months. A subscription stays active for this
+     * long after its latest payment (plus grace), and its net divided by this is its
+     * monthly amount.
+     */
+    public function months(): int
+    {
+        return match ($this) {
+            self::MONTH => 1,
+            self::QUARTER => 3,
+            self::YEAR => 12,
+        };
+    }
+
     public static function toOptions(): array
     {
         return collect(self::cases())->map(fn (SubscriptionInterval $interval): array => [

@@ -2,8 +2,6 @@
 
 namespace App\Builder;
 
-use App\Services\StatsService;
-
 /**
  * Per-bucket MRR snapshot time series. Where MrrSnapshotSqlBuilder takes MRR at a
  * single instant, this walks the same date_sequence the period aggregation uses
@@ -25,14 +23,9 @@ class MrrTimeSeriesSqlBuilder extends BaseSqlBuilder
 {
     public function build(): string
     {
-        $grace = StatsService::MRR_ACTIVE_GRACE_DAYS;
-
         // The running bucket ends in the future; cap at now so its churn window
         // is measured as-of today, not as-of the (future) calendar bucket end.
         $bucketEnd = '(LEAST('.$this->getDateInterval('add', 'ds.date_seq', 1, ':intervalType').", ':nowCap'::timestamp))";
-        $monthWindow = "($bucketEnd - INTERVAL '1 month' - INTERVAL '$grace days')";
-        $quarterWindow = "($bucketEnd - INTERVAL '3 months' - INTERVAL '$grace days')";
-        $yearWindow = "($bucketEnd - INTERVAL '1 year' - INTERVAL '$grace days')";
 
         return '
             WITH RECURSIVE date_sequence AS (
@@ -52,7 +45,7 @@ class MrrTimeSeriesSqlBuilder extends BaseSqlBuilder
                 SELECT
                     COALESCE(SUM('.$this->mrrMonthlyAmount().'), 0) AS mrr,
                     COUNT(*) AS subscribers'
-                    .$this->activeSubscriptionsFrom("< $bucketEnd", $monthWindow, $quarterWindow, $yearWindow).'
+                    .$this->activeSubscriptionsFrom("< $bucketEnd", $this->bucketWindowStarts($bucketEnd)).'
             ) snapshot ON TRUE
             ORDER BY date_clear DESC
         ';

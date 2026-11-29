@@ -186,7 +186,7 @@ class StatsAggregationsGroupedSqlBuilder extends BaseSqlBuilder
                 lr.type_id AS type_id,
                 COUNT(*) AS subscribers,
                 COALESCE(SUM('.$this->mrrMonthlyAmount().'), 0) AS mrr'
-            .$this->activeSubscriptionsFrom("<= ':asOfDate'", "':monthWindowStart'", "':quarterWindowStart'", "':yearWindowStart'", [$typeId]).'
+            .$this->activeSubscriptionsFrom("<= ':asOfDate'", $this->snapshotWindowStarts(), [$typeId]).'
             GROUP BY lr.type_id
         )';
     }
