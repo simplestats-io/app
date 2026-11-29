@@ -45,6 +45,31 @@ function gscKeywordRow(Project $project, string $keyword, string $page, int $cli
         'impressions' => $impressions,
         'position' => $position,
     ]);
+
+    // Single-page keywords: the totals equal the page row.
+    gscKeywordTotal($project, $keyword, $clicks, $impressions, $position, $date);
+}
+
+function gscKeywordTotal(Project $project, string $keyword, int $clicks, int $impressions, float $position, string $date = '2026-11-10'): void
+{
+    $keywordId = gscLookupId('stats_track_keywords', $project->team_id, $keyword);
+    $existing = DB::table('stats_keyword_totals')->where(['project_id' => $project->id, 'date' => $date, 'stats_track_keyword_id' => $keywordId])->first();
+
+    if ($existing) {
+        $total = $existing->impressions + $impressions;
+        DB::table('stats_keyword_totals')->where('id', $existing->id)->update([
+            'clicks' => $existing->clicks + $clicks,
+            'impressions' => $total,
+            'position' => ($existing->position * $existing->impressions + $position * $impressions) / max($total, 1),
+        ]);
+
+        return;
+    }
+
+    DB::table('stats_keyword_totals')->insert([
+        'team_id' => $project->team_id, 'project_id' => $project->id, 'date' => $date,
+        'stats_track_keyword_id' => $keywordId, 'clicks' => $clicks, 'impressions' => $impressions, 'position' => $position,
+    ]);
 }
 
 function gscLookupId(string $table, int $teamId, string $name): int
@@ -186,4 +211,17 @@ it('suggests connecting Search Console only for projects with recent Google traf
     expect($service->dashboardState($filters($withGoogle), false))
         ->toMatchArray(['suggest' => true, 'canConnect' => true])
         ->and($service->dashboardState($filters($withGoogle), true)['suggest'])->toBeFalse();
+});
+
+it('shows the keyword totals of Search Console, not the sum over the pages shown for it', function (): void {
+    // A brand search shows several pages: Google counts an impression per page.
+    DB::table('stats_keyword_daily')->insert([
+        ['team_id' => $this->team->id, 'project_id' => $this->project->id, 'date' => '2026-11-10', 'stats_track_keyword_id' => gscLookupId('stats_track_keywords', $this->team->id, 'brand'), 'stats_page_id' => gscLookupId('stats_pages', $this->team->id, '/'), 'clicks' => 9, 'impressions' => 100, 'position' => 1.0],
+        ['team_id' => $this->team->id, 'project_id' => $this->project->id, 'date' => '2026-11-10', 'stats_track_keyword_id' => gscLookupId('stats_track_keywords', $this->team->id, 'brand'), 'stats_page_id' => gscLookupId('stats_pages', $this->team->id, '/docs'), 'clicks' => 1, 'impressions' => 100, 'position' => 6.0],
+    ]);
+    gscKeywordTotal($this->project, 'brand', 10, 100, 1.2);
+
+    expect(gscKeywords($this->project)['brand'])->toMatchArray(['clicks' => 10, 'impressions' => 100, 'position' => 1.2])
+        // With an entry page filter the page's own row applies.
+        ->and(gscKeywords($this->project, pageEntry: gscEntryPage($this->project, '/docs'))['brand'])->toMatchArray(['clicks' => 1, 'impressions' => 100, 'position' => 6.0]);
 });

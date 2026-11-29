@@ -6,6 +6,7 @@ use App\Helpers\PagePathHelper;
 use App\Jobs\SyncGscDataJob;
 use App\Models\GscConnection;
 use App\Models\StatsKeywordDaily;
+use App\Models\StatsKeywordTotal;
 use App\Models\StatsPage;
 use App\Models\StatsTrackKeyword;
 use Carbon\CarbonImmutable;
@@ -67,44 +68,101 @@ class GscSyncService
 
     /**
      * Replaces the window instead of upserting: a keyword Search Console drops from a
-     * revised day must disappear here too.
+     * revised day must disappear here too. Fetched twice: per page for the landing page
+     * attribution, and without pages for the keyword totals (Google counts one impression
+     * per shown page, so the per-page rows do not add up to the keyword's numbers).
      */
     public function syncWindow(GscConnection $connection, CarbonImmutable $start, CarbonImmutable $end): void
     {
-        $rows = [];
+        $pageRows = [];
 
         foreach ($this->api->searchAnalytics($connection, $start, $end) as $row) {
             [$date, $query, $url] = $row['keys'];
-
-            $rows[] = [
-                'date' => $date,
-                'keyword' => Str::limit($query, self::NAME_LENGTH),
-                'page' => $this->pagePath($url),
-                'clicks' => (int) $row['clicks'],
-                'impressions' => (int) $row['impressions'],
-                'position' => (float) $row['position'],
-            ];
+            $pageRows[] = $this->row($row, $date, $query, $this->pagePath($url));
         }
 
-        $keywordIds = $this->lookupIds(StatsTrackKeyword::class, $connection->team_id, array_column($rows, 'keyword'));
-        $pageIds = $this->lookupIds(StatsPage::class, $connection->team_id, array_column($rows, 'page'));
+        $totalRows = [];
 
+        foreach ($this->api->searchAnalytics($connection, $start, $end, ['date', 'query']) as $row) {
+            [$date, $query] = $row['keys'];
+            $totalRows[] = $this->row($row, $date, $query);
+        }
+
+        $keywordIds = $this->lookupIds(StatsTrackKeyword::class, $connection->team_id, [
+            ...array_column($pageRows, 'keyword'),
+            ...array_column($totalRows, 'keyword'),
+        ]);
+        $pageIds = $this->lookupIds(StatsPage::class, $connection->team_id, array_column($pageRows, 'page'));
+
+        $base = ['team_id' => $connection->team_id, 'project_id' => $connection->project_id];
+
+        $pageRecords = $this->merge($pageRows, fn (array $row): array => [
+            ...$base,
+            'date' => $row['date'],
+            'stats_track_keyword_id' => $keywordIds[$row['keyword']],
+            'stats_page_id' => $pageIds[$row['page']],
+        ]);
+
+        $totalRecords = $this->merge($totalRows, fn (array $row): array => [
+            ...$base,
+            'date' => $row['date'],
+            'stats_track_keyword_id' => $keywordIds[$row['keyword']],
+        ]);
+
+        DB::transaction(function () use ($connection, $start, $end, $pageRecords, $totalRecords): void {
+            // A disconnect while the window was fetched deletes the connection and its rows,
+            // the lock waits for it, so no rows are written back afterwards.
+            if (! GscConnection::withoutGlobalScopes()->whereKey($connection->getKey())->lockForUpdate()->exists()) {
+                return;
+            }
+
+            foreach ([StatsKeywordDaily::class => $pageRecords, StatsKeywordTotal::class => $totalRecords] as $model => $records) {
+                $model::withoutGlobalScopes()
+                    ->where('project_id', $connection->project_id)
+                    ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                    ->delete();
+
+                foreach (array_chunk($records, 1000) as $chunk) {
+                    $model::insert($chunk);
+                }
+            }
+
+            $connection->update(['last_synced_at' => now()]);
+        });
+    }
+
+    /**
+     * @param  array{clicks: int, impressions: int, position: float}  $row
+     * @return array{date: string, keyword: string, page: string|null, clicks: int, impressions: int, position: float}
+     */
+    private function row(array $row, string $date, string $query, ?string $page = null): array
+    {
+        return [
+            'date' => $date,
+            'keyword' => Str::limit($query, self::NAME_LENGTH),
+            'page' => $page,
+            'clicks' => (int) $row['clicks'],
+            'impressions' => (int) $row['impressions'],
+            'position' => (float) $row['position'],
+        ];
+    }
+
+    /**
+     * Rows that normalize to the same key (urls differing by a trailing slash or query
+     * string, keywords cut to the same length) are merged, the position weighted by impressions.
+     *
+     * @param  list<array{date: string, keyword: string, page: string|null, clicks: int, impressions: int, position: float}>  $rows
+     * @param  callable(array{date: string, keyword: string, page: string|null, clicks: int, impressions: int, position: float}): array<string, mixed>  $keyOf
+     * @return list<array<string, mixed>>
+     */
+    private function merge(array $rows, callable $keyOf): array
+    {
         $records = [];
 
-        // One key per day, keyword and page: urls that only differ by a trailing slash
-        // or a query string normalize to the same page and are merged.
         foreach ($rows as $row) {
-            $key = $row['date'].'|'.$keywordIds[$row['keyword']].'|'.$pageIds[$row['page']];
-            $record = $records[$key] ?? [
-                'team_id' => $connection->team_id,
-                'project_id' => $connection->project_id,
-                'date' => $row['date'],
-                'stats_track_keyword_id' => $keywordIds[$row['keyword']],
-                'stats_page_id' => $pageIds[$row['page']],
-                'clicks' => 0,
-                'impressions' => 0,
-                'position_sum' => 0.0,
-            ];
+            $identity = $keyOf($row);
+            $key = implode('|', $identity);
+            $record = $records[$key] ?? [...$identity, 'clicks' => 0, 'impressions' => 0, 'position_sum' => 0.0];
 
             $record['clicks'] += $row['clicks'];
             $record['impressions'] += $row['impressions'];
@@ -112,31 +170,12 @@ class GscSyncService
             $records[$key] = $record;
         }
 
-        $records = array_map(function (array $record): array {
+        return array_map(function (array $record): array {
             $record['position'] = round($record['position_sum'] / max($record['impressions'], 1), 2);
             unset($record['position_sum']);
 
             return $record;
         }, array_values($records));
-
-        DB::transaction(function () use ($connection, $start, $end, $records): void {
-            // A disconnect while the window was fetched deletes the connection and its rows,
-            // the lock waits for it, so no rows are written back afterwards.
-            if (! GscConnection::withoutGlobalScopes()->whereKey($connection->getKey())->lockForUpdate()->exists()) {
-                return;
-            }
-
-            StatsKeywordDaily::withoutGlobalScopes()
-                ->where('project_id', $connection->project_id)
-                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
-                ->delete();
-
-            foreach (array_chunk($records, 1000) as $chunk) {
-                StatsKeywordDaily::insert($chunk);
-            }
-
-            $connection->update(['last_synced_at' => now()]);
-        });
     }
 
     /**

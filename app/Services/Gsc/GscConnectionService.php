@@ -8,6 +8,7 @@ use App\Jobs\SyncGscDataJob;
 use App\Models\GscConnection;
 use App\Models\Project;
 use App\Models\StatsKeywordDaily;
+use App\Models\StatsKeywordTotal;
 use App\Models\StatsTrackReferer;
 use App\Models\StatsVisitor;
 use App\Models\User;
@@ -277,6 +278,7 @@ class GscConnectionService
     private function deleteKeywordData(GscConnection $connection): void
     {
         StatsKeywordDaily::withoutGlobalScopes()->where('project_id', $connection->project_id)->delete();
+        StatsKeywordTotal::withoutGlobalScopes()->where('project_id', $connection->project_id)->delete();
     }
 
     /**

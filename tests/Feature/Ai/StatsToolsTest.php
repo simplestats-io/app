@@ -270,11 +270,16 @@ it('offers the Google keywords breakdown and links the setup page until Search C
         ->assertSee('search-console');
 
     GscConnection::factory()->create(['project_id' => $this->project->id]);
+    $keywordId = DB::table('stats_track_keywords')->insertGetId(['team_id' => $this->project->team_id, 'name' => 'laravel analytics']);
     DB::table('stats_keyword_daily')->insert([
         'team_id' => $this->project->team_id, 'project_id' => $this->project->id, 'date' => now()->subDays(3)->toDateString(),
-        'stats_track_keyword_id' => DB::table('stats_track_keywords')->insertGetId(['team_id' => $this->project->team_id, 'name' => 'laravel analytics']),
+        'stats_track_keyword_id' => $keywordId,
         'stats_page_id' => DB::table('stats_pages')->insertGetId(['team_id' => $this->project->team_id, 'name' => '/']),
         'clicks' => 12, 'impressions' => 300, 'position' => 4.2,
+    ]);
+    DB::table('stats_keyword_totals')->insert([
+        'team_id' => $this->project->team_id, 'project_id' => $this->project->id, 'date' => now()->subDays(3)->toDateString(),
+        'stats_track_keyword_id' => $keywordId, 'clicks' => 12, 'impressions' => 300, 'position' => 4.2,
     ]);
 
     SimpleStatsServer::actingAs($this->user)

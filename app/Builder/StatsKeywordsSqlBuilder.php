@@ -3,7 +3,8 @@
 namespace App\Builder;
 
 /**
- * Search Console keywords. Like Top Pages kept out of StatsService::$statsTypes, and
+ * Search Console keywords (totals from stats_keyword_totals, per landing page from
+ * stats_keyword_daily). Like Top Pages kept out of StatsService::$statsTypes, and
  * visitor dimension filters do not apply: GSC rows are aggregates without visitors.
  * Only an entry page filter narrows them, matched by the page path.
  *
@@ -80,7 +81,7 @@ class StatsKeywordsSqlBuilder extends BaseSqlBuilder
                 ) AS combined
                 GROUP BY project_id, page
             ),
-            keywords AS (
+            page_keywords AS (
                 SELECT kp.type_id,
                     SUM(kp.clicks) AS clicks,
                     SUM(kp.impressions) AS impressions,
@@ -91,7 +92,8 @@ class StatsKeywordsSqlBuilder extends BaseSqlBuilder
                 LEFT JOIN page_visitors pv ON pv.project_id = kp.project_id AND pv.page = kp.page
                 LEFT JOIN page_revenue pr ON pr.project_id = kp.project_id AND pr.page = kp.page
                 GROUP BY kp.type_id
-            )", false);
+            ),
+            {$this->keywordsCte($window)}", false);
 
         $this->applySql("SELECT k.type_id, stk.name, k.clicks, k.impressions,
                 ROUND(COALESCE(k.clicks * 100.0 / NULLIF(k.impressions, 0), 0)::numeric, 2) AS ctr,
@@ -104,6 +106,29 @@ class StatsKeywordsSqlBuilder extends BaseSqlBuilder
             LIMIT {$this->limit}", false);
 
         return $this->sql;
+    }
+
+    /**
+     * Without an entry page filter the numbers come from the keyword totals: the per-page
+     * rows count one impression per shown page and do not add up to the keyword's numbers.
+     */
+    private function keywordsCte(string $window): string
+    {
+        if ($this->pageEntryId !== 0) {
+            return 'keywords AS (SELECT * FROM page_keywords)';
+        }
+
+        return "keywords AS (
+                SELECT stats.stats_track_keyword_id AS type_id,
+                    SUM(stats.clicks) AS clicks,
+                    SUM(stats.impressions) AS impressions,
+                    SUM(stats.impressions * stats.position) AS position_sum,
+                    MAX(pk.est_net) AS est_net
+                FROM stats_keyword_totals stats
+                LEFT JOIN page_keywords pk ON pk.type_id = stats.stats_track_keyword_id
+                WHERE :projectCondition AND $window
+                GROUP BY stats.stats_track_keyword_id
+            )";
     }
 
     private function orderBy(): string

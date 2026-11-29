@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\GscConnection;
 use App\Models\Project;
 use App\Models\StatsKeywordDaily;
+use App\Models\StatsKeywordTotal;
 use App\Models\StatsPage;
 use App\Models\StatsPageEntry;
 use App\Models\StatsTrackKeyword;
@@ -89,6 +90,23 @@ class SearchConsoleSeeder extends Seeder
 
             foreach (array_chunk($rows, 1000) as $chunk) {
                 StatsKeywordDaily::insert($chunk);
+            }
+
+            $totals = collect($rows)
+                ->groupBy(fn (array $row): string => $row['date'].'|'.$row['stats_track_keyword_id'])
+                ->map(fn ($group): array => [
+                    ...collect($group->first())->only(['team_id', 'project_id', 'date', 'stats_track_keyword_id'])->all(),
+                    'clicks' => $group->sum('clicks'),
+                    // Several pages in one result page: Google counts the search once.
+                    'impressions' => $group->max('impressions'),
+                    'position' => $group->min('position'),
+                ])
+                ->values();
+
+            StatsKeywordTotal::where('project_id', $project->id)->delete();
+
+            foreach ($totals->chunk(1000) as $chunk) {
+                StatsKeywordTotal::insert($chunk->all());
             }
 
         });

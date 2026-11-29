@@ -64,7 +64,10 @@ it('stores keyword rows per landing page with impression weighted positions', fu
 
 it('replaces the synced window so keywords dropped by Google disappear', function (): void {
     Http::fake(['searchconsole.googleapis.com/*' => Http::sequence()
+        // Each sync asks twice: per page and for the keyword totals.
         ->push(['rows' => [gscRow('2026-11-01', 'old keyword', 'https://example.com/', 1, 1, 1)]])
+        ->push(['rows' => [gscRow('2026-11-01', 'old keyword', 'https://example.com/', 1, 1, 1)]])
+        ->push(['rows' => [gscRow('2026-11-01', 'new keyword', 'https://example.com/', 2, 2, 1)]])
         ->push(['rows' => [gscRow('2026-11-01', 'new keyword', 'https://example.com/', 2, 2, 1)]]),
     ]);
 
@@ -165,4 +168,17 @@ it('writes nothing for a connection that was disconnected during the fetch', fun
     resolve(GscSyncService::class)->syncWindow($stale, CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-01'));
 
     expect(StatsKeywordDaily::withoutGlobalScopes()->count())->toBe(0);
+});
+
+it('stores the keyword totals from a query without the page dimension', function (): void {
+    Http::fake(['searchconsole.googleapis.com/*' => fn (Request $request) => Http::response(['rows' => $request['dimensions'] === ['date', 'query']
+        ? [['keys' => ['2026-11-01', 'brand'], 'clicks' => 10, 'impressions' => 100, 'ctr' => 0, 'position' => 1.2]]
+        : [gscRow('2026-11-01', 'brand', 'https://example.com/', 9, 100, 1.0), gscRow('2026-11-01', 'brand', 'https://example.com/docs', 1, 100, 6.0)],
+    ])]);
+
+    resolve(GscSyncService::class)->syncWindow($this->connection, CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-01'));
+
+    expect(DB::table('stats_keyword_totals')->where('project_id', $this->project->id)->get(['clicks', 'impressions', 'position'])->map(fn (object $row): array => [$row->clicks, $row->impressions, (float) $row->position])->all())
+        ->toBe([[10, 100, 1.2]])
+        ->and(DB::table('stats_keyword_daily')->where('project_id', $this->project->id)->count())->toBe(2);
 });

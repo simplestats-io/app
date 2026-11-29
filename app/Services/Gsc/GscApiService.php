@@ -41,9 +41,10 @@ class GscApiService
     }
 
     /**
-     * @return Generator<int, array{keys: array{0: string, 1: string, 2: string}, clicks: int, impressions: int, position: float}>
+     * @param  list<string>  $dimensions
+     * @return Generator<int, array{keys: list<string>, clicks: int, impressions: int, position: float}>
      */
-    public function searchAnalytics(GscConnection $connection, CarbonInterface $startDate, CarbonInterface $endDate): Generator
+    public function searchAnalytics(GscConnection $connection, CarbonInterface $startDate, CarbonInterface $endDate, array $dimensions = ['date', 'query', 'page']): Generator
     {
         $startRow = 0;
 
@@ -53,7 +54,7 @@ class GscApiService
                 ->post(self::API_URL.'/sites/'.rawurlencode((string) $connection->site_url).'/searchAnalytics/query', [
                     'startDate' => $startDate->format('Y-m-d'),
                     'endDate' => $endDate->format('Y-m-d'),
-                    'dimensions' => ['date', 'query', 'page'],
+                    'dimensions' => $dimensions,
                     'rowLimit' => self::ROW_LIMIT,
                     'startRow' => $startRow,
                 ]));
