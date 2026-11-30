@@ -11,6 +11,7 @@ use App\Models\DataImport;
 use App\Validators\BaseStatsValidator;
 use Cache;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Sleep;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,16 +33,16 @@ class DataImportController extends Controller
     {
         $validated = $request->validated();
         $file = $validated['file'];
-        unset($validated['file']);
 
         if ($validated['type'] === DataImportType::FATHOM->value) {
             ImportHelper::stripNulBytes($file);
         }
 
+        // only these two reach the model: the Fathom API key must never be stored with the import
         $dataImport = new DataImport(array_merge([
             'created_by' => $request->user()->id,
             'rows_max' => ImportHelper::countImportRows($file),
-        ], $validated));
+        ], Arr::only($validated, ['project_id', 'type'])));
 
         $baseValidator = resolve(BaseStatsValidator::class);
         $baseValidator->validateImportFields($dataImport, ImportHelper::getImportFields($file));
@@ -50,7 +51,12 @@ class DataImportController extends Controller
         $dataImport->save();
 
         $filepath = $file->store('imports');
-        dispatch(new ProcessDataImportJob($dataImport, $filepath));
+        dispatch(new ProcessDataImportJob(
+            $dataImport,
+            $filepath,
+            $validated['fathom_api_key'] ?? null,
+            $validated['fathom_site_id'] ?? null,
+        ));
 
         // w8 till the dispatched job is tracked
         Sleep::sleep(1);

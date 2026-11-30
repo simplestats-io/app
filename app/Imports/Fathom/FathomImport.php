@@ -11,6 +11,7 @@ use App\Models\StatsVisitor;
 use Carbon\CarbonInterface;
 use Generator;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -32,9 +33,22 @@ class FathomImport implements StatsImporter, StreamsImportFile
 
     private ?StatsVisitorImport $visitorImport = null;
 
+    private ?FathomApi $api = null;
+
     public int $skippedViews = 0;
 
+    public int $unplacedEntries = 0;
+
     public function __construct(protected DataImport $dataImport) {}
+
+    /**
+     * With access to the Fathom API the entries of the export are replaced by the real
+     * entries, so that a visitor of several pages is imported once (issue #414).
+     */
+    public function useApi(FathomApi $api): void
+    {
+        $this->api = $api;
+    }
 
     public function getModelClass(): string
     {
@@ -71,9 +85,13 @@ class FathomImport implements StatsImporter, StreamsImportFile
     {
         $mapper = resolve(FathomExportMapper::class);
 
+        // the days of the export are in the team's timezone, which the import job has set
+        $entries = $this->api instanceof FathomApi ? new FathomEntries($this->api, config('app.timezone')) : null;
+        $visitors = $this->validate($filepath, $mapper, $entries);
+
         // progress counts the synthesized visitors, not the (aggregated) file rows
         $this->dataImport->update([
-            'rows_max' => max(1, $this->validate($filepath, $mapper)),
+            'rows_max' => max(1, $entries?->fetch() ?? $visitors),
         ]);
 
         $this->visitorImport = new StatsVisitorImport($this->dataImport);
@@ -84,7 +102,7 @@ class FathomImport implements StatsImporter, StreamsImportFile
 
         try {
             foreach ($this->buckets($filepath) as $bucket => $rows) {
-                $mapped = $mapper->mapBucket($bucket, $rows, (string) $this->dataImport->id);
+                $mapped = $mapper->mapBucket($bucket, $rows, (string) $this->dataImport->id, $entries?->ofBucket($bucket, $rows));
 
                 foreach (array_chunk($mapped['visitors'], StatsVisitorImport::BATCH_CHUNK_SIZE) as $visitorRows) {
                     StatsVisitor::query()->insertOrIgnore($this->sameColumns(array_map(
@@ -103,6 +121,13 @@ class FathomImport implements StatsImporter, StreamsImportFile
         }
 
         $this->skippedViews = $mapper->skippedViews;
+
+        if ($entries instanceof FathomEntries) {
+            // entries the export has no row for are not imported
+            $this->unplacedEntries = $entries->unplaced();
+            $this->dataImport->update(['rows_max' => max(1, $this->visitorImport->counter)]);
+        }
+
         $this->visitorImport->updateProgress();
     }
 
@@ -114,12 +139,20 @@ class FathomImport implements StatsImporter, StreamsImportFile
      *
      * @throws ValidationException
      */
-    private function validate(string $filepath, FathomExportMapper $mapper): int
+    private function validate(string $filepath, FathomExportMapper $mapper, ?FathomEntries $entries): int
     {
         $rules = collect($this->rules())
             ->reject(fn (array $rules): bool => $rules === ['nullable'])
             ->mapWithKeys(fn (array $rules, string $column): array => ['*.'.$column => $rules])
             ->all();
+
+        $validate = function (array $rows) use ($rules, $entries): void {
+            Validator::make($rows, $rules)->validate();
+
+            foreach ($entries instanceof FathomEntries ? $rows : [] as $row) {
+                $entries->plan($row);
+            }
+        };
 
         $visitors = 0;
         $rows = [];
@@ -129,12 +162,12 @@ class FathomImport implements StatsImporter, StreamsImportFile
             $visitors += $mapper->visits($row);
 
             if (count($rows) === self::VALIDATION_CHUNK_SIZE) {
-                Validator::make($rows, $rules)->validate();
+                $validate($rows);
                 $rows = [];
             }
         }
 
-        Validator::make($rows, $rules)->validate();
+        $validate($rows);
 
         return $visitors;
     }
@@ -173,8 +206,29 @@ class FathomImport implements StatsImporter, StreamsImportFile
      */
     private function rows(string $filepath): Generator
     {
-        $stream = Storage::readStream($filepath) ?? throw new FileNotFoundException("File [{$filepath}] does not exist.");
+        yield from self::read(Storage::readStream($filepath) ?? throw new FileNotFoundException("File [{$filepath}] does not exist."));
+    }
 
+    /**
+     * The first row of an upload, for what the form checks before the import is queued.
+     *
+     * @return array<string, string|null>|null
+     */
+    public static function firstRow(UploadedFile $file): ?array
+    {
+        foreach (self::read(fopen($file->getRealPath(), 'rb')) as $row) {
+            return $row;
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  resource  $stream
+     * @return Generator<int, array<string, string|null>>
+     */
+    private static function read($stream): Generator
+    {
         try {
             $heading = Str::chopStart(rtrim((string) fgets($stream), "\r\n"), "\xEF\xBB\xBF");
             $delimiter = substr_count($heading, ';') > substr_count($heading, ',') ? ';' : ',';

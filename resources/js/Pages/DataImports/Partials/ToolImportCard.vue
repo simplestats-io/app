@@ -5,6 +5,7 @@ import InputLabel from "@/Components/InputLabel.vue";
 import InputError from "@/Components/InputError.vue";
 import SelectInput from "@/Components/SelectInput.vue";
 import FileInput from "@/Components/FileInput.vue";
+import TextInput from "@/Components/TextInput.vue";
 import ConfirmationModal from "@/Components/ConfirmationModal.vue";
 import ProjectFavicon from "@/Components/ProjectFavicon.vue";
 import InfoTooltip from "@/Components/InfoTooltip.vue";
@@ -21,6 +22,8 @@ const form = useForm({
     project_id: 0,
     type: props.tool.id,
     file: null,
+    fathom_site_id: '',
+    fathom_api_key: '',
 });
 
 const fileInputKey = ref(0);
@@ -94,9 +97,40 @@ const startImport = () => {
             </PrimaryButton>
         </div>
 
+        <div v-if="tool.id === 'fathom'" class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <InputLabel :for="`${tool.id}_site_id`" value="Fathom Site ID (optional)" />
+                <TextInput
+                    :id="`${tool.id}_site_id`"
+                    v-model="form.fathom_site_id"
+                    type="text"
+                    class="mt-1 block w-full"
+                    placeholder="ABCDEFGH"
+                />
+            </div>
+
+            <div>
+                <InputLabel :for="`${tool.id}_api_key`" value="Fathom API Key (optional)" />
+                <TextInput
+                    :id="`${tool.id}_api_key`"
+                    v-model="form.fathom_api_key"
+                    type="password"
+                    class="mt-1 block w-full"
+                />
+            </div>
+
+            <p class="sm:col-span-2 text-sm text-gray-600 dark:text-dark-400">
+                A Fathom export counts a visitor once for every page they viewed. With a read-only API key the
+                import asks Fathom for the real entry pages, so that visitors and entry pages match Fathom.
+                The export has to be grouped Daily for this. The key is used for this import only and is never stored.
+            </p>
+        </div>
+
         <div v-if="form.hasErrors">
             <InputError :message="form.errors.project_id" />
             <InputError :message="form.errors.file ?? form.errors.type" />
+            <InputError :message="form.errors.fathom_site_id" />
+            <InputError :message="form.errors.fathom_api_key" />
         </div>
     </div>
 
@@ -110,6 +144,9 @@ const startImport = () => {
             <br>
             <strong>Project:</strong> {{ selectedProjectName }}<br>
             <strong>Import File:</strong> {{ form.file?.name }}<br>
+            <template v-if="form.fathom_api_key">
+                <strong>Entries:</strong> read from the Fathom API for the site {{ form.fathom_site_id }}<br>
+            </template>
         </template>
 
         <template #footer>
