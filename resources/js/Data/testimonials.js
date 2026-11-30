@@ -51,7 +51,7 @@ export const testimonials = [
         "company_link": "https://masteringlaravel.io/",
         "social_link": "https://x.com/jclermont",
         "avatar": "/images/people/joel_clermont.jpeg",
-        "descr": "FYI, early days but you are counting at least 2x the traffic of what we’re seeing with Fathom Analytics",
+        "descr": "I cut over to SimpleStats and decommissioned Fathom, and I was able to move all my historical data along with it. Really appreciate the support during the migration.",
     },
     {
         "name": "Marc Loskill",
