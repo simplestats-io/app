@@ -2,6 +2,29 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.15.0 - 2026-11-30
+
+### Upgrade notes
+
+- Two new migrations (`first_payment_tracked_at` on projects, click and goal tracking on lifecycle mails). The Docker image runs them on start; on other setups run `php artisan migrate --force`. Projects that already have payments are backfilled, so they do not get a "first payment" alert for their next one.
+
+### Added
+
+- The payment alert celebrates the first payment of a project: its own subject, where the paying customer came from (campaign, referrer or source) and a link to the revenue by channel.
+- New landing page `/laravel-analytics` (all languages), linked from the homepage, docs and blog.
+
+### Changed
+
+- The landing page shows one fixed hero instead of rotating between A/B variants, and its title, meta description and headline now lead with "Laravel Analytics".
+- Headlines using `font-extrabold` now load and render the real Figtree 800 weight.
+- The description of project alerts now correctly says they are on by default for the events a project tracks.
+
+### Fixed
+
+- Tracked values (e.g. `utm_campaign`) are escaped in the payment and registration alert mails, so a crafted value can no longer render as a clickable link.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.14.2...v7.15.0
+
 ## v7.14.2 - 2026-11-30
 
 ### Changed
