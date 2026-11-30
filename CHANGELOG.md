@@ -2,6 +2,15 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.14.2 - 2026-11-30
+
+### Changed
+
+- The landing page footer is now grouped into four columns: Why SimpleStats?, Resources, Community and Legal, with the links sorted by topic.
+- Updated a testimonial on the landing page.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.14.1...v7.14.2
+
 ## v7.14.1 - 2026-11-29
 
 ### Fixed
