@@ -1,6 +1,8 @@
 <?php
 
 it('puts the target keyword first in the landing page title and description', function (): void {
+    $this->skipUnlessSaas();
+
     $this->get(route('home'))
         ->assertOk()
         ->assertSee('<title inertia>Laravel Analytics with Revenue Attribution | '.config('app.name').'</title>', false)
