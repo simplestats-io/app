@@ -149,3 +149,25 @@ it('escapes markdown in visitor supplied values', function (): void {
         ->not->toContain('href="https://evil.example"')
         ->not->toContain('&amp;lt;promo');
 });
+
+it('alerts the owner of a new payment-tracking project without any manual setup', function (): void {
+    $project = Project::factory()->create([
+        'team_id' => $this->team->id,
+        'usage' => Project::USAGE_VISITORS | Project::USAGE_USERS | Project::USAGE_PAYMENTS,
+    ]);
+
+    createAlertPayment($this->team, $project)->sendPaymentAlerts();
+
+    assertAlertSent($this->owner, true);
+});
+
+it('sends no payment alert for a project that does not track payments', function (): void {
+    $project = Project::factory()->create([
+        'team_id' => $this->team->id,
+        'usage' => Project::USAGE_VISITORS,
+    ]);
+
+    createAlertPayment($this->team, $project)->sendPaymentAlerts();
+
+    Notification::assertNothingSent();
+});
