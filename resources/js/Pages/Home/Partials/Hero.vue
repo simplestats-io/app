@@ -20,7 +20,7 @@ const stats = [
     { term: '5 min', description: 'setup' },
 ];
 
-const headlineClass = 'm-auto mb-10 text-4xl sm:text-5xl md:text-6xl xl:text-7xl font-extrabold tracking-tight leading-none dark:text-white px-6 sm:px-3 max-w-6xl';
+const headlineClass = 'm-auto mb-10 text-4xl sm:text-5xl md:text-6xl xl:text-7xl font-semibold tracking-tight leading-none dark:text-white px-6 sm:px-3 max-w-6xl';
 const subheadClass = 'relative m-auto mb-8 font-light text-gray-500 lg:mb-10 md:text-lg lg:text-xl dark:text-dark-400 px-6 sm:px-3 max-w-screen-md';
 const statsClass = 'mb-10 mx-auto max-w-3xl px-6 hidden sm:grid sm:grid-cols-4 gap-y-3 tabular-nums';
 
@@ -73,7 +73,7 @@ function trackGetStartedClick() {
                 class="flex flex-col items-center sm:px-6 border-gray-950/10 dark:border-white/10"
                 :class="{ 'sm:border-l': index > 0 }"
             >
-                <dt class="text-2xl md:text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">{{ $t(stat.term) }}</dt>
+                <dt class="text-2xl md:text-3xl font-semibold text-indigo-600 dark:text-indigo-400">{{ $t(stat.term) }}</dt>
                 <dd class="mt-1 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-dark-400">{{ $t(stat.description) }}</dd>
             </div>
         </dl>

@@ -103,7 +103,7 @@ function trackGetStartedClick() {
 
     <main class="min-h-screen relative">
         <section class="text-center pt-24 px-6">
-            <h1 class="m-auto mb-8 max-w-4xl text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-none text-balance dark:text-white">
+            <h1 class="m-auto mb-8 max-w-4xl text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-none text-balance dark:text-white">
                 <template v-for="(word, index) in headlineWords" :key="index"><span class="whitespace-nowrap">{{ word }}</span>{{ ' ' }}</template>
             </h1>
 
@@ -222,7 +222,7 @@ function trackGetStartedClick() {
         </section>
 
         <section class="py-32 px-6 text-center">
-            <h2 class="m-auto max-w-3xl text-3xl md:text-4xl xl:text-5xl font-extrabold tracking-tight leading-none text-balance dark:text-white">
+            <h2 class="m-auto max-w-3xl text-3xl md:text-4xl xl:text-5xl font-semibold tracking-tight leading-none text-balance dark:text-white">
                 {{ $t('See which channel brings your paying customers.') }}
             </h2>
             <div class="mt-10 flex justify-center">

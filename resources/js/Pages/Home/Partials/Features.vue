@@ -117,12 +117,12 @@ const f = {
                         </h3>
                         <div class="flex items-end gap-8 tabular-nums">
                             <div>
-                                <div class="text-5xl lg:text-6xl font-extrabold text-indigo-600 dark:text-indigo-400">100%</div>
+                                <div class="text-5xl lg:text-6xl font-semibold text-indigo-600 dark:text-indigo-400">100%</div>
                                 <div class="mt-1 text-sm font-medium text-gray-600 dark:text-dark-400">{{ $t('accurate') }}</div>
                             </div>
                             <div class="h-16 w-px bg-gray-950/10 dark:bg-white/10"></div>
                             <div>
-                                <div class="text-5xl lg:text-6xl font-extrabold text-gray-500 dark:text-dark-400 line-through decoration-2">70%</div>
+                                <div class="text-5xl lg:text-6xl font-semibold text-gray-500 dark:text-dark-400 line-through decoration-2">70%</div>
                                 <div class="mt-1 text-sm font-medium text-gray-600 dark:text-dark-400">{{ $t('client-side') }}</div>
                             </div>
                         </div>

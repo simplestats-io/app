@@ -88,10 +88,10 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=figtree:400,500,600,800&display=swap">
-        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600,800&display=swap" media="print" onload="this.media='all'">
+        <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap">
+        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" media="print" onload="this.media='all'">
         <noscript>
-            <link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600,800&display=swap">
+            <link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap">
         </noscript>
 
         <!-- Icons -->

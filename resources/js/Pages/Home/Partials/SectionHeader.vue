@@ -18,7 +18,7 @@ defineProps({
                 {{ eyebrow }}
             </component>
         </p>
-        <h2 class="text-3xl font-extrabold tracking-tight leading-none md:text-4xl xl:text-5xl dark:text-white">
+        <h2 class="text-3xl font-semibold tracking-tight leading-none md:text-4xl xl:text-5xl dark:text-white">
             <slot />
         </h2>
     </div>
