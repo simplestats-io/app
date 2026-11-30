@@ -112,7 +112,7 @@ return [
         'calendar_url' => 'https://calendly.com/simplestats/30min',
     ],
 
-    // Offered in the win-back lifecycle mail. The code must exist in Paddle (enabled
+    // Offered in the win-back and upgrade offer lifecycle mails. The code must exist in Paddle (enabled
     // for checkout, limited to the monthly prices). Env based because the repo is
     // public and anyone could redeem a committed code. Without a code the mail is not sent.
     'win_back_discount' => [

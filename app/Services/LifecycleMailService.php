@@ -12,6 +12,7 @@ use App\Notifications\Lifecycle\InstallationReminderNotification;
 use App\Notifications\Lifecycle\LifecycleNotification;
 use App\Notifications\Lifecycle\NoDataFeedbackNotification;
 use App\Notifications\Lifecycle\SetupReminderNotification;
+use App\Notifications\Lifecycle\UpgradeOfferNotification;
 use App\Notifications\Lifecycle\WinBackNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\LazyCollection;
@@ -40,6 +41,7 @@ class LifecycleMailService
         InactiveCaseStudyNotification::class,
         InactiveHelpNotification::class,
         WinBackNotification::class,
+        UpgradeOfferNotification::class,
     ];
 
     /**
@@ -153,9 +155,10 @@ class LifecycleMailService
     private function dueTeams(string $mail): LazyCollection
     {
         return $mail::audience()
-            ->whereDoesntHave('lifecycleMails', fn (Builder $query): Builder => $query
-                ->where('mail', $mail::key())
-                ->orWhere('sent_at', '>', now()->subDays(self::DAYS_BETWEEN_MAILS)))
+            ->whereDoesntHave('lifecycleMails', fn (Builder $query): Builder => $query->where('mail', $mail::key()))
+            // Per owner, not per team: every mail lands in the same inbox.
+            ->whereDoesntHave('owner.ownedTeams.lifecycleMails', fn (Builder $query): Builder => $query
+                ->where('sent_at', '>', now()->subDays(self::DAYS_BETWEEN_MAILS)))
             // A soft-deleted owner drops out here, the relation applies the SoftDeletes scope.
             ->whereHas('owner', fn (Builder $query): Builder => $query
                 ->whereNotNull('email_verified_at')

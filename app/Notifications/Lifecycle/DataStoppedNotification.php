@@ -23,10 +23,8 @@ class DataStoppedNotification extends LifecycleNotification
     }
 
     /**
-     * Every project tracks visitors, so the newest visitor tells when data last
-     * arrived (index on team_id, time). `time` is in the team timezone, which the
-     * day thresholds tolerate. Teams quiet for more than 60 days are left alone,
-     * a "did something break?" mail makes no sense months later.
+     * Teams quiet for more than 60 days are left alone, a "did something break?"
+     * mail makes no sense months later.
      */
     public static function audience(): Builder
     {
@@ -70,15 +68,5 @@ class DataStoppedNotification extends LifecycleNotification
             ->line('If you paused the tracking on purpose, all good, just ignore this mail. If not, the usual suspects are a stopped queue worker, a changed API token or a deploy without the client package.')
             ->action('Open your dashboard', route('dashboard'))
             ->line("Reply to this mail if you'd like a hand, I'm happy to take a look with you.");
-    }
-
-    /**
-     * @return Builder<StatsVisitor>
-     */
-    protected static function visitsSince(int $days): Builder
-    {
-        return StatsVisitor::withoutGlobalScopes()
-            ->whereColumn('stats_visitors.team_id', 'teams.id')
-            ->where('time', '>=', now()->subDays($days)->format('Y-m-d H:i:s'));
     }
 }

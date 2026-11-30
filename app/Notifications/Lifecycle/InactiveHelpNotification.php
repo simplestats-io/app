@@ -12,9 +12,12 @@ class InactiveHelpNotification extends LifecycleNotification
         return 'inactive_help';
     }
 
+    /**
+     * Only owners whose app sends no data either, the others use the product through reports and alerts.
+     */
     public static function audience(): Builder
     {
-        return static::ownersInactiveBetween(14, 29);
+        return static::withoutDataSince(static::ownersInactiveBetween(14, 29), 14);
     }
 
     public function isPersonal(): bool

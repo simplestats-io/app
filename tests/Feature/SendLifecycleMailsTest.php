@@ -10,6 +10,7 @@ use App\Notifications\Lifecycle\InactiveHelpNotification;
 use App\Notifications\Lifecycle\InstallationReminderNotification;
 use App\Notifications\Lifecycle\NoDataFeedbackNotification;
 use App\Notifications\Lifecycle\SetupReminderNotification;
+use App\Notifications\Lifecycle\UpgradeOfferNotification;
 use App\Notifications\Lifecycle\WinBackNotification;
 use App\Services\SubscriptionService;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\URL;
 
 beforeEach(function (): void {
     Notification::fake();
-    config(['mail.win_back_discount.code' => 'TESTCODE']);
+    config(['mail.win_back_discount.code' => 'TESTCODE', 'app.plan_auto_max_users' => []]);
 
     $this->owner = User::factory()->withPersonalTeam()->create();
     $this->team = $this->owner->currentTeam;
@@ -367,4 +368,91 @@ it('sends the case study only to owners whose teams received data', function ():
     $this->artisan('app:send-lifecycle-mails');
 
     Notification::assertNotSentTo($this->owner, InactiveCaseStudyNotification::class);
+});
+
+it('does not offer the discount to owners with a granted top plan', function (): void {
+    config(['app.plan_auto_max_users' => ['', (string) $this->owner->id]]);
+    lastLoginDaysAgo($this, 35);
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNotSentTo($this->owner, WinBackNotification::class);
+});
+
+it('sends no help or win-back mail while the app still sends data', function (int $days, string $mail): void {
+    lastLoginDaysAgo($this, $days);
+    createVisitorDaysAgo($this->team, createReminderProjectAgo($this, 24 * 400), 2);
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNotSentTo($this->owner, $mail);
+})->with([
+    'help' => [20, InactiveHelpNotification::class],
+    'win-back' => [35, WinBackNotification::class],
+]);
+
+it('offers the upgrade once per owner when a free team hits its event limit, also without login pause', function (): void {
+    $this->mock(SubscriptionService::class)->shouldReceive('hasReachedMonthlyEventLimit')->andReturnTrue();
+    ageReminderTeam($this, 24 * 400);
+    $this->owner->forceFill(['last_login_at' => now()])->save();
+    $this->team->update(['events_count_overall' => 50_000, 'events_count_monthly' => 5_000]);
+    Team::factory()->create(['user_id' => $this->owner->id, 'personal_team' => false, 'events_count_overall' => 9_000, 'events_count_monthly' => 6_000]);
+
+    $this->artisan('app:send-lifecycle-mails');
+    $this->travel(4)->days();
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertSentToTimes($this->owner, UpgradeOfferNotification::class, 1);
+});
+
+it('does not offer the upgrade below the limit, to paying owners or to owners with a granted plan', function (string $case): void {
+    $this->mock(SubscriptionService::class)->shouldReceive('hasReachedMonthlyEventLimit')->andReturn($case !== 'below the limit');
+    ageReminderTeam($this, 24 * 400);
+    $this->owner->forceFill(['last_login_at' => now()])->save();
+    $this->team->update(['events_count_overall' => 50_000, 'events_count_monthly' => $case === 'below the limit' ? 4_000 : 5_000]);
+
+    match ($case) {
+        'paying' => DB::table('subscriptions')->insert([
+            'billable_id' => $this->owner->id,
+            'billable_type' => $this->owner->getMorphClass(),
+            'type' => 'default',
+            'paddle_id' => 'sub_test',
+            'status' => 'active',
+            'created_at' => now()->subYear(),
+            'updated_at' => now()->subYear(),
+        ]),
+        'granted plan' => config(['app.plan_auto_max_users' => [(string) $this->owner->id]]),
+        default => null,
+    };
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNotSentTo($this->owner, UpgradeOfferNotification::class);
+})->with(['below the limit', 'paying', 'granted plan']);
+
+it('names the team and the discount in the upgrade offer', function (): void {
+    $this->skipUnlessSaas();
+
+    $mail = (new UpgradeOfferNotification($this->owner, $this->team))->toMail($this->owner);
+
+    expect(implode(' ', $mail->introLines))->toContain($this->team->name)->toContain('**TESTCODE**');
+});
+
+it('sends no win-back mail to free teams at their event limit, their data is only rejected', function (): void {
+    lastLoginDaysAgo($this, 35);
+    $this->team->update(['events_count_monthly' => 5_000]);
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNotSentTo($this->owner, WinBackNotification::class);
+});
+
+it('keeps the three-day gap across all teams of an owner', function (): void {
+    lastLoginDaysAgo($this, 35);
+    $otherTeam = Team::factory()->create(['user_id' => $this->owner->id, 'personal_team' => false]);
+    $otherTeam->lifecycleMails()->create(['mail' => 'data_stopped', 'sent_at' => now()->subDay()]);
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNothingSent();
 });

@@ -19,11 +19,13 @@ class WinBackNotification extends LifecycleNotification
     }
 
     /**
+     * Only owners who left for real: no login and no data. Owners whose app still
+     * sends data get the upgrade offer once they outgrow the free plan instead.
      * Ends before app:check-inactive-users starts its deletion warnings at 50 days.
      */
     public static function audience(): Builder
     {
-        return static::ownersInactiveBetween(30, 44);
+        return static::withoutGrantedPlans(static::withoutDataSince(static::ownersInactiveBetween(30, 44), 14));
     }
 
     public function isPersonal(): bool

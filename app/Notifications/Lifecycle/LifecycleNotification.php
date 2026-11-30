@@ -5,13 +5,16 @@ namespace App\Notifications\Lifecycle;
 use App\Enums\LifecycleMailGoal;
 use App\Models\LifecycleMail;
 use App\Models\Project;
+use App\Models\StatsVisitor;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use App\Services\SubscriptionService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Symfony\Component\Mime\Email;
@@ -121,18 +124,78 @@ abstract class LifecycleNotification extends Notification
      */
     protected static function ownersInactiveBetween(int $fromDays, int $toDays): Builder
     {
-        return static::withoutInvitedOwners(Team::query()
+        return static::withoutPayingOwners(static::withoutInvitedOwners(Team::query()
             ->where('personal_team', true)
             ->whereHas('owner', fn (Builder $query): Builder => $query
                 ->whereBetween('last_login_at', [now()->subDays($toDays), now()->subDays($fromDays)])
-                // Query builder: Cashier's Subscription model is missing on self-hosted builds.
-                ->whereNotExists(fn (QueryBuilder $query): QueryBuilder => $query
-                    ->from('subscriptions')
-                    ->whereColumn('subscriptions.billable_id', 'users.id')
-                    ->where('subscriptions.billable_type', (new User)->getMorphClass())
-                    ->whereIn('subscriptions.status', ['active', 'trialing', 'past_due']))
                 ->whereDoesntHave('ownedTeams.users', fn (Builder $query): Builder => $query
-                    ->where('users.last_login_at', '>', now()->subDays($fromDays)))));
+                    ->where('users.last_login_at', '>', now()->subDays($fromDays))))));
+    }
+
+    /**
+     * @param  Builder<Team>  $query
+     * @return Builder<Team>
+     */
+    protected static function withoutPayingOwners(Builder $query): Builder
+    {
+        return $query->whereHas('owner', fn (Builder $query): Builder => $query
+            // Query builder: Cashier's Subscription model is missing on self-hosted builds.
+            ->whereNotExists(fn (QueryBuilder $query): QueryBuilder => $query
+                ->from('subscriptions')
+                ->whereColumn('subscriptions.billable_id', 'users.id')
+                ->where('subscriptions.billable_type', (new User)->getMorphClass())
+                ->whereIn('subscriptions.status', ['active', 'trialing', 'past_due'])));
+    }
+
+    /**
+     * Owners listed in PLAN_AUTO_MAX_USERS get the top plan for free, a discount means nothing to them.
+     *
+     * @param  Builder<Team>  $query
+     * @return Builder<Team>
+     */
+    protected static function withoutGrantedPlans(Builder $query): Builder
+    {
+        $grantedUserIds = collect(Config::array('app.plan_auto_max_users'))->filter()->map(fn (string $id): int => (int) $id)->all();
+
+        return $query->whereNotIn('teams.user_id', $grantedUserIds);
+    }
+
+    /**
+     * None of the owner's teams received data within the given days. A free team at
+     * its event limit still sends data, the ingest just rejects it, so no visitors
+     * are stored until the counter resets.
+     *
+     * @param  Builder<Team>  $query
+     * @return Builder<Team>
+     */
+    protected static function withoutDataSince(Builder $query, int $days): Builder
+    {
+        $freePlanEvents = static::freePlanMonthlyEvents();
+
+        return $query->whereDoesntHave('owner.ownedTeams', fn (Builder $query): Builder => $query
+            ->where(fn (Builder $query): Builder => $query
+                ->whereExists(static::visitsSince($days))
+                ->when($freePlanEvents !== null, fn (Builder $query): Builder => $query->orWhere('events_count_monthly', '>=', $freePlanEvents))));
+    }
+
+    protected static function freePlanMonthlyEvents(): ?int
+    {
+        return collect(Config::array('spark.billables.user.plans'))
+            ->firstWhere('name', SubscriptionService::PLAN_FREE)['options']['Events'] ?? null;
+    }
+
+    /**
+     * Every project tracks visitors, so the newest visitor tells when data last
+     * arrived (index on team_id, time). `time` is in the team timezone, which the
+     * day thresholds tolerate.
+     *
+     * @return Builder<StatsVisitor>
+     */
+    protected static function visitsSince(int $days): Builder
+    {
+        return StatsVisitor::withoutGlobalScopes()
+            ->whereColumn('stats_visitors.team_id', 'teams.id')
+            ->where('time', '>=', now()->subDays($days)->format('Y-m-d H:i:s'));
     }
 
     /**
