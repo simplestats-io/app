@@ -6,7 +6,7 @@ use App\Concerns\HasCustomProperties;
 use App\Concerns\HasStatsRelations;
 use App\Concerns\HasStatsTracking;
 use App\Contracts\Propertyable;
-use App\Notifications\ProjectAlertRegistrationNotification;
+use App\Jobs\SendProjectAlert;
 use App\Observers\StatsObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -41,12 +41,12 @@ class StatsUser extends BaseStat implements Propertyable
         // Before the recipient check: a first registration without alert recipients is still the first.
         $isFirstRegistration = $this->claimFirstOfProject();
 
-        $notifications = $this->project->userAlertNotifications()->with('user')
+        $notifications = $this->project->userAlertNotifications()
             ->where('settings->tracking->registrations', true)
             ->get();
 
         foreach ($notifications as $notification) {
-            $notification->user->notify(new ProjectAlertRegistrationNotification($this, $notification, $isFirstRegistration));
+            dispatch(new SendProjectAlert($this, $notification, $isFirstRegistration));
         }
     }
 

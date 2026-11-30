@@ -12,10 +12,6 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/**
- * currently we can't use ShouldQueue here because the notification is already triggered by a queued job,
- * and we would get issues with the unserialization of the StatsPayment model, cause of missing team context
- */
 class ProjectAlertPaymentNotification extends Notification
 {
     use DescribesStatsOrigin;

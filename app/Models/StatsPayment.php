@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Concerns\HasCounterByStatsUser;
 use App\Concerns\HasStatsUserAssurance;
 use App\Enums\SubscriptionInterval;
-use App\Notifications\ProjectAlertPaymentNotification;
+use App\Jobs\SendProjectAlert;
 use App\Observers\StatsObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,12 +39,12 @@ class StatsPayment extends BaseStat
         // Before the recipient check: a first payment without alert recipients is still the first.
         $isFirstPayment = $this->claimFirstOfProject();
 
-        $notifications = $this->project->userAlertNotifications()->with('user')
+        $notifications = $this->project->userAlertNotifications()
             ->where('settings->tracking->payments', true)
             ->get();
 
         foreach ($notifications as $notification) {
-            $notification->user->notify(new ProjectAlertPaymentNotification($this, $notification, $isFirstPayment));
+            dispatch(new SendProjectAlert($this, $notification, $isFirstPayment));
         }
     }
 
