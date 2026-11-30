@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Concerns\DescribesStatsOrigin;
+use App\Models\Project;
 use App\Models\StatsUser;
 use App\Models\UserNotification;
 use App\Services\StatsService;
@@ -15,6 +17,7 @@ use Illuminate\Notifications\Notification;
  */
 class ProjectAlertRegistrationNotification extends Notification
 {
+    use DescribesStatsOrigin;
     use Queueable;
 
     /**
@@ -23,6 +26,7 @@ class ProjectAlertRegistrationNotification extends Notification
     public function __construct(
         public StatsUser $statsUser,
         public UserNotification $notification,
+        public bool $isFirstRegistration = false,
     ) {}
 
     /**
@@ -42,7 +46,9 @@ class ProjectAlertRegistrationNotification extends Notification
     {
         $projectName = $this->notification->notifiable->name;
 
-        $subject = '🎉 New registration on '.$projectName;
+        $subject = $this->isFirstRegistration
+            ? '🎉 Your first registration came in on '.$projectName
+            : '🎉 New registration on '.$projectName;
         $this->statsUser->load(StatsUser::statsRelations());
 
         $mail = (new MailMessage)
@@ -51,6 +57,9 @@ class ProjectAlertRegistrationNotification extends Notification
                 'projectName' => $projectName,
                 'statsUser' => $this->statsUser,
                 'statsTypes' => StatsService::getStatsTypesFlatMap(),
+                'isFirstRegistration' => $this->isFirstRegistration,
+                'tracksPayments' => $this->statsUser->project->hasUsages([Project::USAGE_PAYMENTS]),
+                'originSentence' => $this->isFirstRegistration ? $this->originSentence($this->statsUser, 'someone') : '',
             ]);
 
         $this->notification->update(['sent_at' => now()]);

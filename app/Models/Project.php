@@ -112,6 +112,25 @@ class Project extends Model implements AuthenticatableContract, NotifiableToUser
         return $this->userNotifications()->where('type', UserNotificationType::PROJECT_ALERT->value)->has('user');
     }
 
+    /**
+     * Atomic on the project row, so two ingest jobs running in parallel cannot both
+     * (or neither) be first, and a deleted first row does not make the next one first again.
+     *
+     * @param  'first_payment_tracked_at'|'first_registration_tracked_at'  $column
+     */
+    public function claimFirstTracked(string $column): bool
+    {
+        if ($this->{$column} !== null) {
+            return false;
+        }
+
+        return static::withoutGlobalScopes()
+            ->whereKey($this)
+            ->whereNull($column)
+            ->toBase()
+            ->update([$column => now()->utc()->format('Y-m-d H:i:s')]) === 1;
+    }
+
     public function hasRecentPageViews(): bool
     {
         return $this->page_views_seen_at !== null && $this->page_views_seen_at >= $this->pageViewsVisibleSince();

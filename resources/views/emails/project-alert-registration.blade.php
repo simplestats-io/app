@@ -2,9 +2,15 @@
 @component('mail::message')
 ![Chart]({{ asset('images/undraw/undraw_winners_fre4.png') }})<br>
 <br>
+@if($isFirstRegistration)
+# Your first registration came in on {{ $projectName }}
+
+Congrats, **{{ $projectName }}** just got its first tracked registration{!! $originSentence !!}.
+@else
 # New registration on {{ $projectName }}
 
 ## Someone just registered on {{ $projectName }}.
+@endif
 
 @component('mail::table')
 | Details|&nbsp;|
@@ -18,10 +24,18 @@
 @endforeach
 @endcomponent
 
+@if($isFirstRegistration)
+From now on {{ config('app.name') }} links every registration to the channel that brought the user. Your dashboard shows which sources and campaigns bring you signups{{ $tracksPayments ? ', and once payments come in, which of them turn into paying customers' : '' }}.
+
+@component('mail::button', ['url' => route('dashboard')])
+See your signups by channel
+@endcomponent
+@else
 <p style="text-align: center">Want to see more details?</p>
 @component('mail::button', ['url' => route('dashboard')])
 View Dashboard
 @endcomponent
+@endif
 
 ---
 
