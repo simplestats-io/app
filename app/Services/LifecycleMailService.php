@@ -2,13 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\LifecycleMail;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\Lifecycle\DataStoppedNotification;
+use App\Notifications\Lifecycle\InactiveCaseStudyNotification;
+use App\Notifications\Lifecycle\InactiveHelpNotification;
 use App\Notifications\Lifecycle\InstallationReminderNotification;
 use App\Notifications\Lifecycle\LifecycleNotification;
 use App\Notifications\Lifecycle\NoDataFeedbackNotification;
 use App\Notifications\Lifecycle\SetupReminderNotification;
+use App\Notifications\Lifecycle\WinBackNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\LazyCollection;
 use Throwable;
@@ -21,6 +25,8 @@ class LifecycleMailService
      */
     private const int DAYS_BETWEEN_MAILS = 3;
 
+    private const int MINUTES_BEFORE_CLICKS_COUNT = 2;
+
     /**
      * Ordered by priority: when several mails are due, the first one wins.
      *
@@ -31,6 +37,9 @@ class LifecycleMailService
         InstallationReminderNotification::class,
         NoDataFeedbackNotification::class,
         DataStoppedNotification::class,
+        InactiveCaseStudyNotification::class,
+        InactiveHelpNotification::class,
+        WinBackNotification::class,
     ];
 
     /**
@@ -65,7 +74,7 @@ class LifecycleMailService
             }
 
             try {
-                $owner->notify(new $mail($owner, $team));
+                $owner->notify(new $mail($owner, $team, $record));
                 $sent++;
             } catch (Throwable $exception) {
                 // The claim stays: the mail may have left before the error (e.g. a failing
@@ -75,6 +84,66 @@ class LifecycleMailService
         }
 
         return $sent;
+    }
+
+    /**
+     * Link scanners of mail providers open links right after delivery, often with a
+     * browser user agent, so clicks in the first minutes do not count either. Only
+     * the first click counts, the column is not a counter.
+     */
+    public function recordClick(string $uuid, ?string $userAgent): void
+    {
+        if (BotDetectionService::isBot($userAgent)) {
+            return;
+        }
+
+        // A query update: no team scope (the signed link is the authorization, a signed-in
+        // admin of another team must still count) and no saving hook rewriting team_id.
+        LifecycleMail::withoutGlobalScope('team')
+            ->where('uuid', $uuid)
+            ->where('sent_at', '<', now()->subMinutes(self::MINUTES_BEFORE_CLICKS_COUNT))
+            ->whereNull('clicked_at')
+            ->update(['clicked_at' => now()]);
+    }
+
+    public function optOut(User $user, ?string $mailUuid): void
+    {
+        if ($user->lifecycle_mails_opted_out_at !== null) {
+            return;
+        }
+
+        $user->touch('lifecycle_mails_opted_out_at');
+
+        if ($mailUuid !== null) {
+            LifecycleMail::withoutGlobalScope('team')
+                ->where('uuid', $mailUuid)
+                ->whereHas('team', fn (Builder $query): Builder => $query->whereBelongsTo($user, 'owner'))
+                ->update(['unsubscribed_at' => now()]);
+        }
+    }
+
+    /**
+     * @return list<array{key: string, goal: string, sent: int, clicked: int, converted: int, unsubscribed: int}>
+     */
+    public function stats(): array
+    {
+        $stats = [];
+
+        foreach (self::MAILS as $mail) {
+            // Across all teams: the admin's own team must not narrow it down.
+            $sent = LifecycleMail::withoutGlobalScope('team')->where('mail', $mail::key());
+
+            $stats[] = [
+                'key' => $mail::key(),
+                'goal' => $mail::goal()->title(),
+                'sent' => $sent->clone()->count(),
+                'clicked' => $sent->clone()->whereNotNull('clicked_at')->count(),
+                'converted' => $mail::goal()->reached($sent->clone())->count(),
+                'unsubscribed' => $sent->clone()->whereNotNull('unsubscribed_at')->count(),
+            ];
+        }
+
+        return $stats;
     }
 
     /**

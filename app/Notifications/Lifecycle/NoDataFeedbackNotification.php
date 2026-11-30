@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Lifecycle;
 
+use App\Enums\LifecycleMailGoal;
 use App\Models\Team;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -12,6 +13,11 @@ class NoDataFeedbackNotification extends LifecycleNotification
     public static function key(): string
     {
         return 'no_data_feedback';
+    }
+
+    public static function goal(): LifecycleMailGoal
+    {
+        return LifecycleMailGoal::DATA;
     }
 
     /**

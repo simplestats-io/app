@@ -31,6 +31,7 @@ $exclude = [
     'mcp', // MCP streamable-http transport, GET without a session correctly returns 405
     'mcp/oauth/*', // OAuth consent needs a client and PKCE parameters, covered in McpOAuthToolsTest
     'search-console/*', // Google OAuth callback, covered in GscConnectionControllerTest
+    'lifecycle-mails/{lifecycleMail}/click', // signed link with a target url, covered in LifecycleMailTrackingTest
 
     '{locale}', // localized routes, tested in LocalizationTest
     '{locale}/*',

@@ -5,15 +5,20 @@ use App\Models\StatsVisitor;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\Lifecycle\DataStoppedNotification;
+use App\Notifications\Lifecycle\InactiveCaseStudyNotification;
+use App\Notifications\Lifecycle\InactiveHelpNotification;
 use App\Notifications\Lifecycle\InstallationReminderNotification;
 use App\Notifications\Lifecycle\NoDataFeedbackNotification;
 use App\Notifications\Lifecycle\SetupReminderNotification;
+use App\Notifications\Lifecycle\WinBackNotification;
 use App\Services\SubscriptionService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 
 beforeEach(function (): void {
     Notification::fake();
+    config(['mail.win_back_discount.code' => 'TESTCODE']);
 
     $this->owner = User::factory()->withPersonalTeam()->create();
     $this->team = $this->owner->currentTeam;
@@ -30,6 +35,14 @@ function createReminderProjectAgo(object $test, int $hours): Project
 function ageReminderTeam(object $test, int $hours): void
 {
     $test->team->forceFill(['created_at' => now()->subHours($hours)])->save();
+}
+
+function lastLoginDaysAgo(object $test, int $days): void
+{
+    // Old enough for the onboarding mails to be over, they would otherwise win the slot.
+    ageReminderTeam($test, 24 * 400);
+    $test->team->update(['events_count_overall' => 100]);
+    $test->owner->forceFill(['last_login_at' => now()->subDays($days)])->save();
 }
 
 function createVisitorDaysAgo(Team $team, Project $project, int $days): void
@@ -267,4 +280,91 @@ it('does not send the data stopped mail to teams at their event limit', function
     $this->artisan('app:send-lifecycle-mails');
 
     Notification::assertNotSentTo($this->owner, DataStoppedNotification::class);
+});
+
+it('sends the re-engagement mail matching the login pause once', function (int $days, string $mail): void {
+    lastLoginDaysAgo($this, $days);
+
+    $this->artisan('app:send-lifecycle-mails');
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertSentToTimes($this->owner, $mail, 1);
+    expect($this->team->lifecycleMails()->pluck('mail')->all())->toBe([$mail::key()]);
+})->with([
+    'a week' => [8, InactiveCaseStudyNotification::class],
+    'two weeks' => [20, InactiveHelpNotification::class],
+    'a month' => [35, WinBackNotification::class],
+]);
+
+it('sends no re-engagement mail for recent logins or once the deletion warnings start', function (int $days): void {
+    lastLoginDaysAgo($this, $days);
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNothingSent();
+})->with([
+    'five days' => 5,
+    'fifty days' => 50,
+]);
+
+it('sends no re-engagement mail to paying customers', function (): void {
+    lastLoginDaysAgo($this, 20);
+    DB::table('subscriptions')->insert([
+        'billable_id' => $this->owner->id,
+        'billable_type' => $this->owner->getMorphClass(),
+        'type' => 'default',
+        'paddle_id' => 'sub_test',
+        'status' => 'active',
+        'created_at' => now()->subYear(),
+        'updated_at' => now()->subYear(),
+    ]);
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNothingSent();
+});
+
+it('skips the win-back mail without a discount code', function (): void {
+    config(['mail.win_back_discount.code' => null]);
+    lastLoginDaysAgo($this, 35);
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNothingSent();
+});
+
+it('offers the configured discount in the win-back mail', function (): void {
+    $this->skipUnlessSaas();
+    config(['mail.win_back_discount' => ['code' => 'TESTCODE', 'percent' => 25, 'months' => 2]]);
+
+    $mail = (new WinBackNotification($this->owner, $this->team))->toMail($this->owner);
+
+    expect($mail->subject)->toStartWith('25% off')
+        ->and(implode(' ', $mail->introLines))->toContain('**TESTCODE**')->toContain('first 2 months')
+        ->and($mail->replyTo)->toBe([[config('mail.founder.address'), config('mail.founder.name')]]);
+});
+
+it('links the help mail to the founder calendar', function (): void {
+    $mail = (new InactiveHelpNotification($this->owner, $this->team))->toMail($this->owner);
+
+    expect(implode(' ', $mail->introLines))->toContain(config('mail.founder.calendar_url'));
+});
+
+it('sends no re-engagement mail when colleagues still use the team', function (): void {
+    lastLoginDaysAgo($this, 20);
+    $colleague = User::factory()->create(['last_login_at' => now()->subDay()]);
+    $this->team->users()->attach($colleague, ['role' => 'editor']);
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNothingSent();
+});
+
+it('sends the case study only to owners whose teams received data', function (): void {
+    lastLoginDaysAgo($this, 8);
+    $this->team->update(['events_count_overall' => 0]);
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNotSentTo($this->owner, InactiveCaseStudyNotification::class);
 });
