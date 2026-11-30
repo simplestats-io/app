@@ -1,3 +1,4 @@
+@php use App\Helpers\MarkdownHelper; @endphp
 @component('mail::message')
 ![Chart]({{ asset('images/undraw/undraw_winners_fre4.png') }})<br>
 <br>
@@ -12,7 +13,7 @@
 |**Time**|{{ $statsUser->time->format('H:i:s') }}|
 @foreach($statsTypes as $statsType)
 @if($stat = $statsUser->stats['stats'.ucfirst(Str::camel($statsType['type']))] ?? null)
-|**{{ str($statsType['title'])->singular() }}**|{{ $stat['name'] }}|
+|**{{ str($statsType['title'])->singular() }}**|{{ MarkdownHelper::escape($stat['name']) }}|
 @endif
 @endforeach
 @endcomponent

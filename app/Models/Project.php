@@ -104,6 +104,9 @@ class Project extends Model implements AuthenticatableContract, NotifiableToUser
         return $this->userNotifications()->where('type', UserNotificationType::PROJECT_REPORT->value)->has('user');
     }
 
+    /**
+     * @return MorphMany<UserNotification, $this>
+     */
     public function userAlertNotifications(): MorphMany
     {
         return $this->userNotifications()->where('type', UserNotificationType::PROJECT_ALERT->value)->has('user');

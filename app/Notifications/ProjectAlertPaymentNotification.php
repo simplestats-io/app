@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Helpers\MarkdownHelper;
 use App\Models\StatsPayment;
 use App\Models\StatsUser;
 use App\Models\StatsVisitor;
@@ -25,6 +26,7 @@ class ProjectAlertPaymentNotification extends Notification
     public function __construct(
         public StatsPayment $statsPayment,
         public UserNotification $notification,
+        public bool $isFirstPayment = false,
     ) {}
 
     /**
@@ -44,24 +46,50 @@ class ProjectAlertPaymentNotification extends Notification
     {
         $projectName = $this->notification->notifiable->name;
 
-        $subject = '💵 New payment received on '.$projectName;
+        $subject = $this->isFirstPayment
+            ? '🎉 Your first payment came in on '.$projectName
+            : '💵 New payment received on '.$projectName;
         if ($this->statsPayment->statsVisitor) {
             $this->statsPayment->statsVisitor->load(StatsVisitor::statsRelations());
         } elseif ($this->statsPayment->statsUser) {
             $this->statsPayment->statsUser->load(StatsUser::statsRelations());
         }
 
+        $statsPerson = $this->statsPayment->statsVisitor ?? $this->statsPayment->statsUser;
+
         $mail = (new MailMessage)
             ->subject($subject)
             ->markdown('emails.project-alert-payment', [
                 'projectName' => $projectName,
-                'statsPerson' => $this->statsPayment->statsVisitor ?? $this->statsPayment->statsUser,
+                'statsPerson' => $statsPerson,
                 'statsTypes' => StatsService::getStatsTypesFlatMap(),
                 'statsPayment' => $this->statsPayment,
+                'isFirstPayment' => $this->isFirstPayment,
+                'originSentence' => $this->isFirstPayment ? $this->originSentence($statsPerson) : '',
             ]);
 
         $this->notification->update(['sent_at' => now()]);
 
         return $mail;
+    }
+
+    /**
+     * Returned as Markdown with escaped values, the view prints it unescaped.
+     */
+    public function originSentence(StatsUser|StatsVisitor|null $statsPerson): string
+    {
+        $bold = fn (string $value): string => '**'.e(MarkdownHelper::escape($value)).'**';
+
+        return match (true) {
+            $statsPerson === null => '',
+            $statsPerson->statsTrackCampaign !== null => ' from a customer who came through your '.$bold($statsPerson->statsTrackCampaign->name).' campaign',
+            $statsPerson->statsTrackReferer !== null => ' from a customer who found you via '.$bold($statsPerson->statsTrackReferer->name),
+            $statsPerson->statsTrackSource !== null => ' from a customer who came from '.$bold($statsPerson->statsTrackSource->name),
+            // Without visitor tracking a missing referrer only means the origin is unknown,
+            // and a lone utm_medium or utm_term is no direct visit either.
+            ($statsPerson instanceof StatsVisitor || $statsPerson->stats_visitor_id !== null)
+                && collect(['medium', 'term', 'content'])->every(fn (string $type): bool => $statsPerson->{"stats_track_{$type}_id"} === null) => ' from a customer who came to your site directly',
+            default => '',
+        };
     }
 }

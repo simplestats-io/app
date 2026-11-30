@@ -36,11 +36,40 @@ class StatsPayment extends BaseStat
 
     public function sendPaymentAlerts(): void
     {
-        $this->project->userAlertNotifications()->with('user')
+        // Before the recipient check: a first payment without alert recipients is still the first.
+        $isFirstPayment = $this->claimFirstOfProject();
+
+        $notifications = $this->project->userAlertNotifications()->with('user')
             ->where('settings->tracking->payments', true)
-            ->each(function (UserNotification $notification): void {
-                $notification->user->notify(new ProjectAlertPaymentNotification($this, $notification));
-            });
+            ->get();
+
+        foreach ($notifications as $notification) {
+            $notification->user->notify(new ProjectAlertPaymentNotification($this, $notification, $isFirstPayment));
+        }
+    }
+
+    /**
+     * Atomic on the project row, so two payment jobs running in parallel cannot both
+     * (or neither) be first, and a refunded and deleted first payment does not make
+     * the next one first again. Imported payments never go through the ingest, they
+     * only rule a project out.
+     */
+    public function claimFirstOfProject(): bool
+    {
+        if ($this->project->first_payment_tracked_at !== null) {
+            return false;
+        }
+
+        $claimed = Project::withoutGlobalScopes()
+            ->whereKey($this->project_id)
+            ->whereNull('first_payment_tracked_at')
+            ->toBase()
+            ->update(['first_payment_tracked_at' => now()->utc()->format('Y-m-d H:i:s')]) === 1;
+
+        return $claimed && static::withoutGlobalScopes()
+            ->whereBelongsTo($this->project)
+            ->whereNotNull('data_import_id')
+            ->doesntExist();
     }
 
     protected function casts(): array
