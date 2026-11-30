@@ -19,6 +19,7 @@ class GenerateSitemap extends Command
     private array $publicPaths = [
         '/',
         '/imprint',
+        '/laravel-analytics',
     ];
 
     /**

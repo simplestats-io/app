@@ -15,7 +15,7 @@ If you're running a Laravel application in 2026, you already know that understan
 
 But here's the thing: **ad blockers now affect 30-50% of client-side tracking data**. That means tools relying on JavaScript snippets in the browser are silently losing a massive chunk of your analytics. For Laravel developers, this is an even bigger deal because you already have a powerful server-side framework at your disposal. Why not use it for tracking too?
 
-In this post, we compare the **5 best analytics dashboards for Laravel** in 2026, covering everything from simple pageview counters to full-blown revenue attribution platforms. We'll look at setup complexity, what each tool actually tracks, and how well it integrates with the Laravel ecosystem.
+In this post, we compare the **5 best analytics dashboards for Laravel** in 2026, covering everything from simple pageview counters to full-blown revenue attribution platforms. We'll look at setup complexity, what each tool actually tracks, and how well it integrates with the Laravel ecosystem. If you only want the big picture first, our [Laravel analytics](/laravel-analytics) overview sums up client-side vs. server-side tracking on one page.
 
 ---
 

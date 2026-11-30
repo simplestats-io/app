@@ -18,6 +18,7 @@ use App\Http\Controllers\GscConnectionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonateController;
 use App\Http\Controllers\ImprintController;
+use App\Http\Controllers\LaravelAnalyticsController;
 use App\Http\Controllers\LifecycleMailClickController;
 use App\Http\Controllers\LifecycleMailOptOutController;
 use App\Http\Controllers\LoginSummaryController;
@@ -65,6 +66,7 @@ $locales = collect(array_keys(config('locales.supported')))
 $publicRoutes = function (): void {
     Route::get('/', HomeController::class);
     Route::get('/imprint', [ImprintController::class, 'show']);
+    Route::get('/laravel-analytics', [LaravelAnalyticsController::class, 'show']);
 };
 
 Route::prefix('{locale}')
@@ -87,6 +89,7 @@ Route::prefix('{locale}')
 // English (default) public routes - registered LAST so named routes point to English
 Route::get('/', HomeController::class)->name('home');
 Route::get('/imprint', [ImprintController::class, 'show'])->name('imprint');
+Route::get('/laravel-analytics', [LaravelAnalyticsController::class, 'show'])->name('laravel-analytics');
 Route::get('/dpa', [DpaController::class, 'show'])->name('dpa');
 Route::get('/trademark', [TrademarkController::class, 'show'])->name('trademark');
 Route::get('/compliance/{page?}', [ComplianceController::class, 'show'])->whereIn('page', array_diff(array_keys(ComplianceController::PAGES), ['index']))->name('compliance');

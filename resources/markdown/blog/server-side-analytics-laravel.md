@@ -28,6 +28,8 @@ That's when I realized two things:
 1. Client-side tracking is fundamentally broken for business decisions
 2. The metrics most analytics tools show you (page views, bounce rate, session duration) are vanity metrics that don't answer the questions that matter
 
+If you are weighing the options yourself, we put Google Analytics, Plausible, Fathom and server-side tracking side by side in our [Laravel analytics](/laravel-analytics) overview.
+
 ## What we built
 
 SimpleStats is a server-side analytics platform built exclusively for Laravel. No JavaScript snippets, no cookies, no third-party scripts. All tracking happens on the backend through Laravel's own primitives: middleware for visitors, Eloquent observers for registrations and payments, event listeners for logins.

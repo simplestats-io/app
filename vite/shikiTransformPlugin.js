@@ -16,7 +16,7 @@ export default function shikiTransformPlugin() {
             const source = readFileSync(filePath, 'utf-8');
 
             const html = await shiki.codeToHtml(source.trim(), {
-                lang: 'php',
+                lang: filePath.endsWith('.sh') ? 'bash' : 'php',
                 theme: 'github-dark',
             });
 

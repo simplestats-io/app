@@ -45,6 +45,7 @@ This makes it a more reliable choice for collecting accurate data and maintainin
 
 In summary, while client-side analytics are easier to implement, server-side analytics provide more accurate and comprehensive data,
 unaffected by ad blockers and privacy tools, making them a better choice for businesses needing reliable metrics.
+For a side by side look at Google Analytics, Plausible, Fathom and server-side tracking, see our overview of [Laravel analytics](https://simplestats.io/laravel-analytics).
 
 Wondering how SimpleStats counts visitors, and why its numbers can differ from other analytics tools? See [Counting Visitors](./counting-visitors.md) for where each tool gains or loses visitors, and what a healthy difference looks like.
 

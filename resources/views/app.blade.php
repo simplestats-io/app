@@ -37,7 +37,7 @@
 
             $blogPost = $page['component'] === 'Blog/Show' ? $page['props']['post'] : null;
             $pageMeta = $blogPost ? ['title' => $blogPost['title'], 'description' => $blogPost['excerpt']] : ($page['props']['meta'] ?? null);
-            $metaTitle = isset($pageMeta['title']) ? config('app.name').' - '.$pageMeta['title'] : __('Laravel Analytics with Revenue Attribution').' | '.config('app.name');
+            $metaTitle = isset($pageMeta['title']) ? (str_ends_with($pageMeta['title'], '| '.config('app.name')) ? $pageMeta['title'] : config('app.name').' - '.$pageMeta['title']) : __('Laravel Analytics with Revenue Attribution').' | '.config('app.name');
             $ogTitle = $pageMeta['title'] ?? $metaTitle;
             $metaDescription = $pageMeta['description'] ?? __('Laravel analytics that shows which channels actually drive revenue, not just traffic. Server-side, GDPR compliant, 100% accurate, ad-blocker proof.');
         @endphp

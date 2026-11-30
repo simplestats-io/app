@@ -10,5 +10,5 @@ return [
         'nl' => ['label' => 'Nederlands', 'country' => 'NL'],
     ],
     'default' => 'en',
-    'public_paths' => ['/', '/login', '/register', '/forgot-password', '/reset-password', '/imprint'],
+    'public_paths' => ['/', '/login', '/register', '/forgot-password', '/reset-password', '/imprint', '/laravel-analytics'],
 ];

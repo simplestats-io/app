@@ -1,7 +1,7 @@
 {
     "name": "simplestats-io/app",
     "type": "project",
-    "description": "Open source, server-side analytics for Laravel applications (self-hosted).",
+    "description": "Laravel analytics: open source, server-side, self-hosted.",
     "keywords": ["laravel", "analytics", "server-side", "gdpr", "self-hosted"],
     "license": "AGPL-3.0-or-later",
     "require": {

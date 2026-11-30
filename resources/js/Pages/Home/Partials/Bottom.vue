@@ -3,8 +3,10 @@ import {Link} from "@inertiajs/vue3";
 import ApplicationLogo from "@/Components/ApplicationLogo.vue";
 import LanguageSwitcher from "@/Components/LanguageSwitcher.vue";
 import {useTrans} from '@/Composables/useTrans.js';
+import {useLocale} from "@/Composables/useLocale.js";
 
 const trans = useTrans();
+const { localizedPath } = useLocale();
 
 let appName = import.meta.env.VITE_APP_NAME;
 
@@ -12,6 +14,7 @@ const linkCategories = [
     {
         "header": () => trans("Why :appName?", { appName }),
         "links": [
+            {"title": "Laravel Analytics", "url": localizedPath('/laravel-analytics'), "sameTab": true},
             {"title": () => trans("Powerful KPIs"), "url": "/docs/introduction.html#kpis"},
             {"title": () => trans("Server-side Tracking"), "url": "/docs/introduction.html#server-side-vs-client-side-tracking"},
             {"title": () => trans("Simple Setup"), "url": "/docs/installation.html"},
@@ -83,7 +86,7 @@ const linkCategories = [
                             </div>
                             <ul class="mt-4">
                                 <li class="mt-4" v-for="link in category.links">
-                                    <a :href="link.url" target="_blank" rel="noreferrer" class="text-sm leading-6 hover:underline">{{ typeof link.title === 'function' ? link.title() : link.title }}</a>
+                                    <a :href="link.url" :target="link.sameTab ? undefined : '_blank'" :rel="link.sameTab ? undefined : 'noreferrer'" class="text-sm leading-6 hover:underline">{{ typeof link.title === 'function' ? link.title() : link.title }}</a>
                                 </li>
                             </ul>
                         </div>
