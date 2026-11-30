@@ -19,7 +19,6 @@ parameters:
     # These files declare classes on top of them, so they are only scanned, not analysed.
     excludePaths:
         analyse:
-            - app/Analytics/VisitorCustomPropertiesResolver.php
             - app/Filament
             - app/Models/Transaction.php
             - app/Models/User.php
