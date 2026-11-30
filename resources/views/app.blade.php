@@ -37,9 +37,9 @@
 
             $blogPost = $page['component'] === 'Blog/Show' ? $page['props']['post'] : null;
             $pageMeta = $blogPost ? ['title' => $blogPost['title'], 'description' => $blogPost['excerpt']] : ($page['props']['meta'] ?? null);
-            $metaTitle = config('app.name', 'Laravel').' - '.($pageMeta['title'] ?? __('Revenue attribution analytics for Laravel apps'));
+            $metaTitle = isset($pageMeta['title']) ? config('app.name').' - '.$pageMeta['title'] : __('Laravel Analytics with Revenue Attribution').' | '.config('app.name');
             $ogTitle = $pageMeta['title'] ?? $metaTitle;
-            $metaDescription = $pageMeta['description'] ?? __('Discover which channels actually drive revenue, not just traffic. Server-side analytics built for Laravel apps. GDPR compliant, 100% accurate, ad-blocker proof.');
+            $metaDescription = $pageMeta['description'] ?? __('Laravel analytics that shows which channels actually drive revenue, not just traffic. Server-side, GDPR compliant, 100% accurate, ad-blocker proof.');
         @endphp
 
         @unless ($ssrRendersTitle)
@@ -88,10 +88,10 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap">
-        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" media="print" onload="this.media='all'">
+        <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=figtree:400,500,600,800&display=swap">
+        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600,800&display=swap" media="print" onload="this.media='all'">
         <noscript>
-            <link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap">
+            <link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600,800&display=swap">
         </noscript>
 
         <!-- Icons -->

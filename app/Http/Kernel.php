@@ -2,7 +2,6 @@
 
 namespace App\Http;
 
-use App\Http\Middleware\AbTestHeroVariant;
 use App\Http\Middleware\Admin;
 use App\Http\Middleware\Api\CheckClientVersion;
 use App\Http\Middleware\Api\SetProjectContext;
@@ -88,7 +87,6 @@ class Kernel extends HttpKernel
             DisableMutateRequestsInDemoEnv::class,
             ForwardToOnboarding::class,
             CheckAppType::class,
-            AbTestHeroVariant::class,
         ],
 
         'api' => [

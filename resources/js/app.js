@@ -85,7 +85,8 @@ if (import.meta.env.VITE_APP_ENV && import.meta.env.VITE_APP_ENV !== 'production
 }
 
 createInertiaApp({
-    title: (title) => `${appName} - ${title}`,
+    // Pages that end their title with the brand themselves (the landing page puts the keyword first for SEO) skip the prefix.
+    title: (title) => (title.endsWith(`| ${import.meta.env.VITE_APP_NAME}`) ? title : `${appName} - ${title}`),
     resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
     setup({ el, App, props, plugin }) {
         const app = createSSRApp({ render: () => h(App, props) });

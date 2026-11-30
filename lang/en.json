@@ -1,6 +1,6 @@
 {
-    "Revenue attribution analytics for Laravel apps": "Revenue attribution analytics for Laravel apps",
-    "Discover which channels actually drive revenue, not just traffic. Server-side analytics built for Laravel apps. GDPR compliant, 100% accurate, ad-blocker proof.": "Discover which channels actually drive revenue, not just traffic. Server-side analytics built for Laravel apps. GDPR compliant, 100% accurate, ad-blocker proof.",
+    "Laravel Analytics with Revenue Attribution": "Laravel Analytics with Revenue Attribution",
+    "Laravel analytics that shows which channels actually drive revenue, not just traffic. Server-side, GDPR compliant, 100% accurate, ad-blocker proof.": "Laravel analytics that shows which channels actually drive revenue, not just traffic. Server-side, GDPR compliant, 100% accurate, ad-blocker proof.",
 
     "Features": "Features",
     "Pricing": "Pricing",
@@ -11,15 +11,10 @@
     "Passkey": "Passkey",
     "Get started": "Get started",
 
-    "Analytics for :laravel": "Analytics for :laravel",
     "Loved by the Laravel community": "Loved by the Laravel community",
-    "Track visitors, registrations, and payments. Discover which channels actually drive revenue, not just traffic. Server-side, GDPR compliant, 100% accurate.": "Track visitors, registrations, and payments. Discover which channels actually drive revenue, not just traffic. Server-side, GDPR compliant, 100% accurate.",
-    "From :visitor to :revenue.": "From :visitor to :revenue.",
-    "visitor": "visitor",
-    "revenue": "revenue",
-    "See the full picture: every visit, signup and payment, attributed to the channel that drove it. Server-side and ad-blocker proof, built for Laravel.": "See the full picture: every visit, signup and payment, attributed to the channel that drove it. Server-side and ad-blocker proof, built for Laravel.",
-    "Know which channels :break drive your :revenue.": "Know which channels :break drive your :revenue.",
-    "SimpleStats tracks the full funnel, from first visit to payment, and ties every result back to the channel that caused it. Server-side, GDPR compliant, ad-blocker proof.": "SimpleStats tracks the full funnel, from first visit to payment, and ties every result back to the channel that caused it. Server-side, GDPR compliant, ad-blocker proof.",
+    "customer": "customer",
+    "Laravel Analytics, :break from visitor to :customer": "Laravel Analytics, :break from visitor to :customer",
+    "Plausible doesn't know who pays. Stripe doesn't know where your customers come from. :app knows both, server-side inside your app and invisible to ad blockers.": "Plausible doesn't know who pays. Stripe doesn't know where your customers come from. :app knows both, server-side inside your app and invisible to ad blockers.",
     "Revenue": "Revenue",
     "Attribution": "Attribution",
     "100%": "100%",

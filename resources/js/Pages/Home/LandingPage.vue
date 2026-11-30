@@ -9,10 +9,12 @@ defineProps({
     discount: Number,
     latestPosts: Array,
 });
+
+const appName = import.meta.env.VITE_APP_NAME;
 </script>
 
 <template>
-    <Head :title="$t('Revenue attribution analytics for Laravel apps')" />
+    <Head :title="`${$t('Laravel Analytics with Revenue Attribution')} | ${appName}`" />
 
     <Welcome :plans="plans" :banners="banners" :discount="discount" :latest-posts="latestPosts" />
 

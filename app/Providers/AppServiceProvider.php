@@ -135,7 +135,7 @@ class AppServiceProvider extends ServiceProvider
         if (config('app.app_type') === 'saas') {
             OgImage::fallbackUsing(fn (Request $request): Factory|View => view('og-image.fallback', [
                 'title' => config('app.name'),
-                'tagline' => 'Revenue attribution analytics for Laravel apps',
+                'tagline' => 'Laravel Analytics with Revenue Attribution',
                 'appUrl' => str_replace(['https://', 'http://'], '', config('app.url')),
             ]));
         }

@@ -19,7 +19,7 @@ it('renders the compliance and security pages', function (string $uri, string $h
 it('uses the page meta description instead of the default one', function (): void {
     $this->get('/compliance/ccpa')
         ->assertSee('no selling or sharing of personal information', false)
-        ->assertDontSee('Discover which channels actually drive revenue, not just traffic. Server-side analytics', false);
+        ->assertDontSee('Laravel analytics that shows which channels actually drive revenue', false);
 });
 
 it('returns 404 for unknown compliance pages', function (): void {

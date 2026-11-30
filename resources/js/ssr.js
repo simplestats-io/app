@@ -31,7 +31,13 @@ createServer((page) => {
     return createInertiaApp({
         page,
         render,
-        title: (title) => (title ? `${import.meta.env.VITE_APP_NAME} - ${title}` : ''),
+        title: (title) => {
+            if (!title || title.endsWith(`| ${import.meta.env.VITE_APP_NAME}`)) {
+                return title ?? '';
+            }
+
+            return `${import.meta.env.VITE_APP_NAME} - ${title}`;
+        },
         resolve: (name) => {
             if (name.startsWith("Home") || name.startsWith("Auth")) {
                 return resolvePageComponent(

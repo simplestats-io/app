@@ -4,7 +4,7 @@ import {defineConfig} from 'vitepress'
 export default defineConfig({
     base: '/docs/',
     title: "SimpleStats",
-    description: "Revenue attribution analytics for Laravel apps",
+    description: "Laravel Analytics with Revenue Attribution",
     head: [
         ['link', { rel: 'icon', href: '/favicon.ico' }],
     ],
