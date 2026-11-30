@@ -2,6 +2,14 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.15.1 - 2026-11-30
+
+### Changed
+
+- Landing page headlines render in semibold again, as before v7.15.0. Figtree 800 is no longer loaded, which saves one font file.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.15.0...v7.15.1
+
 ## v7.15.0 - 2026-11-30
 
 ### Upgrade notes
