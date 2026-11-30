@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Lifecycle;
 
+use App\Enums\LifecycleMailGoal;
 use App\Models\Project;
 use App\Models\Team;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,6 +13,11 @@ class InstallationReminderNotification extends LifecycleNotification
     public static function key(): string
     {
         return 'installation_reminder';
+    }
+
+    public static function goal(): LifecycleMailGoal
+    {
+        return LifecycleMailGoal::DATA;
     }
 
     /**

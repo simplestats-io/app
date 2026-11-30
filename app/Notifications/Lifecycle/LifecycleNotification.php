@@ -2,11 +2,14 @@
 
 namespace App\Notifications\Lifecycle;
 
+use App\Enums\LifecycleMailGoal;
+use App\Models\LifecycleMail;
 use App\Models\Project;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
@@ -18,6 +21,7 @@ abstract class LifecycleNotification extends Notification
     public function __construct(
         public User $user,
         public Team $team,
+        public ?LifecycleMail $record = null,
     ) {}
 
     /**
@@ -33,6 +37,11 @@ abstract class LifecycleNotification extends Notification
     abstract public static function audience(): Builder;
 
     abstract protected function compose(MailMessage $mail): MailMessage;
+
+    public static function goal(): LifecycleMailGoal
+    {
+        return LifecycleMailGoal::LOGIN;
+    }
 
     /**
      * A last check on the single team, for conditions too costly or awkward for the audience query.
@@ -62,9 +71,16 @@ abstract class LifecycleNotification extends Notification
     {
         $appName = config('app.name');
         $founder = config('mail.founder');
-        $optOutUrl = URL::signedRoute('lifecycle-mails.opt-out.create', ['user' => $this->user]);
+        $optOutUrl = URL::signedRoute('lifecycle-mails.opt-out.create', array_filter([
+            'user' => $this->user,
+            'mail' => $this->record?->uuid,
+        ]));
 
         $mail = $this->compose((new MailMessage)->greeting("Hi {$this->user->name},"));
+
+        if ($mail->actionUrl) {
+            $mail->actionUrl = $this->trackedUrl($mail->actionUrl);
+        }
 
         if ($this->isPersonal()) {
             $mail->from(config('mail.from.address'), "{$founder['name']} from {$appName}")
@@ -80,6 +96,43 @@ abstract class LifecycleNotification extends Notification
                 $message->getHeaders()->addTextHeader('List-Unsubscribe', "<{$optOutUrl}>");
                 $message->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
             });
+    }
+
+    /**
+     * Counts the click on the mail's record before redirecting, links in a preview
+     * (no record yet) stay untouched.
+     */
+    protected function trackedUrl(string $url): string
+    {
+        if (! $this->record instanceof LifecycleMail) {
+            return $url;
+        }
+
+        return URL::signedRoute('lifecycle-mails.click', ['lifecycleMail' => $this->record, 'url' => $url]);
+    }
+
+    /**
+     * Personal teams of owners whose last login lies between the two day marks. The
+     * upper mark keeps long gone accounts from getting the whole sequence at once.
+     * Paying customers are left out: they may well live off reports and alerts. So are
+     * owners whose teams colleagues still use, the owner just leaves the work to them.
+     *
+     * @return Builder<Team>
+     */
+    protected static function ownersInactiveBetween(int $fromDays, int $toDays): Builder
+    {
+        return static::withoutInvitedOwners(Team::query()
+            ->where('personal_team', true)
+            ->whereHas('owner', fn (Builder $query): Builder => $query
+                ->whereBetween('last_login_at', [now()->subDays($toDays), now()->subDays($fromDays)])
+                // Query builder: Cashier's Subscription model is missing on self-hosted builds.
+                ->whereNotExists(fn (QueryBuilder $query): QueryBuilder => $query
+                    ->from('subscriptions')
+                    ->whereColumn('subscriptions.billable_id', 'users.id')
+                    ->where('subscriptions.billable_type', (new User)->getMorphClass())
+                    ->whereIn('subscriptions.status', ['active', 'trialing', 'past_due']))
+                ->whereDoesntHave('ownedTeams.users', fn (Builder $query): Builder => $query
+                    ->where('users.last_login_at', '>', now()->subDays($fromDays)))));
     }
 
     /**

@@ -109,6 +109,16 @@ return [
     'founder' => [
         'address' => 'zacharias@laracraft.tech',
         'name' => 'Zacharias',
+        'calendar_url' => 'https://calendly.com/simplestats/30min',
+    ],
+
+    // Offered in the win-back lifecycle mail. The code must exist in Paddle (enabled
+    // for checkout, limited to the monthly prices). Env based because the repo is
+    // public and anyone could redeem a committed code. Without a code the mail is not sent.
+    'win_back_discount' => [
+        'code' => env('LIFECYCLE_WIN_BACK_DISCOUNT_CODE'),
+        'percent' => 30,
+        'months' => 3,
     ],
 
     /*

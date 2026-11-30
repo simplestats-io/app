@@ -18,6 +18,7 @@ use App\Http\Controllers\GscConnectionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonateController;
 use App\Http\Controllers\ImprintController;
+use App\Http\Controllers\LifecycleMailClickController;
 use App\Http\Controllers\LifecycleMailOptOutController;
 use App\Http\Controllers\LoginSummaryController;
 use App\Http\Controllers\PowerUserController;
@@ -95,6 +96,7 @@ Route::get('/security', [SecurityController::class, 'show'])->name('security');
 Route::middleware('signed')->group(function (): void {
     Route::get('/lifecycle-mails/opt-out/{user:uuid}', [LifecycleMailOptOutController::class, 'create'])->name('lifecycle-mails.opt-out.create');
     Route::post('/lifecycle-mails/opt-out/{user:uuid}', [LifecycleMailOptOutController::class, 'store'])->name('lifecycle-mails.opt-out.store');
+    Route::get('/lifecycle-mails/{lifecycleMail}/click', [LifecycleMailClickController::class, 'show'])->whereUuid('lifecycleMail')->name('lifecycle-mails.click');
 });
 Route::get('/changelog', [ChangelogController::class, 'index'])->name('changelog');
 

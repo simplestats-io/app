@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\LifecycleMailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,11 +18,9 @@ class LifecycleMailOptOutController extends Controller
         ]);
     }
 
-    public function store(Request $request, User $user): RedirectResponse
+    public function store(Request $request, User $user, LifecycleMailService $lifecycleMails): RedirectResponse
     {
-        if ($user->lifecycle_mails_opted_out_at === null) {
-            $user->touch('lifecycle_mails_opted_out_at');
-        }
+        $lifecycleMails->optOut($user, $request->query('mail'));
 
         return redirect()->to($request->fullUrl());
     }

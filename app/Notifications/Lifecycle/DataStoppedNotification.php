@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Lifecycle;
 
+use App\Enums\LifecycleMailGoal;
 use App\Models\StatsVisitor;
 use App\Models\Team;
 use App\Services\SubscriptionService;
@@ -14,6 +15,11 @@ class DataStoppedNotification extends LifecycleNotification
     public static function key(): string
     {
         return 'data_stopped';
+    }
+
+    public static function goal(): LifecycleMailGoal
+    {
+        return LifecycleMailGoal::DATA;
     }
 
     /**
