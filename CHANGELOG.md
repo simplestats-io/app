@@ -2,6 +2,29 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.16.0 - 2026-12-01
+
+### Security
+
+- Updated dependencies that had published security advisories.
+
+### Upgrade notes
+
+- Includes a migration, it runs automatically on deploy and with the Docker image.
+- All outgoing mails are now sent through the queue with retries. Make sure a queue worker (Horizon) is running, as it already must for ingesting data.
+
+### Added
+
+- The first registration of a project gets its own registration alert, with where the user came from.
+- Blog: posts dated in the future stay hidden and go live on their day automatically, without a deploy.
+- Blog: filter posts by tag, and every post shows related posts.
+
+### Fixed
+
+- A failing alert mail no longer fails the data ingest. Alerts are retried instead of lost.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.15.1...v7.16.0
+
 ## v7.15.1 - 2026-11-30
 
 ### Changed
