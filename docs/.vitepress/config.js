@@ -79,7 +79,7 @@ export default defineConfig({
                 ]
             },
             {
-                text: 'Frontends & Static Sites',
+                text: 'Beyond Laravel',
                 collapsed: false,
                 items: [
                     {text: 'Overview', link: '/frontend-frameworks'},
@@ -89,7 +89,7 @@ export default defineConfig({
                     {text: 'Webflow', link: '/webflow'},
                     {text: 'Framer', link: '/framer'},
                     {text: 'WordPress', link: '/wordpress'},
-                    {text: 'Cloudflare Workers', link: '/cloudflare-workers'},
+                    {text: 'Cloudflare', link: '/cloudflare-workers'},
                 ]
             },
             {
