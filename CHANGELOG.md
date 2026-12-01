@@ -2,6 +2,22 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.18.0 - 2026-12-01
+
+### Added
+
+- **Exact visitors for Fathom imports:** the Fathom import takes an optional Fathom API key and site ID. With them, the import reads the real entries from the Fathom API and creates one visitor per entry instead of one per viewed page. The CSV stays the source for everything else, and without a key the import works as before. The key is only used for this one import and never stored. Thanks to @joelclermont for building and testing it against five years of real data.
+
+### Changed
+
+- The docs group the guides for sites and apps outside a plain Laravel setup under "Beyond Laravel", and the static caching guide links the Cloudflare Workers guide.
+
+### What's Changed
+
+* Import exact visitors from a Fathom export with a Fathom API key by @joelclermont in https://github.com/simplestats-io/app/pull/416
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.17.0...v7.18.0
+
 ## v7.17.0 - 2026-12-01
 
 ### Added
