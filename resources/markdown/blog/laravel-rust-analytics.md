@@ -1,8 +1,8 @@
 ---
-title: "Analytics for Laravel for Rust: SimpleStats Supports It from Day One"
+title: "Analytics for Laravel Rust: SimpleStats Supports It from Day One"
 slug: "laravel-rust-analytics"
 date: "2026-12-01"
-excerpt: "Laravel for Rust just launched, and SimpleStats supports it from day one. The official client crate tracks visitors, registrations, logins, payments and page views right inside your Rust app, server-side and without a cookie banner. Install it in three steps and see which channel brings your paying customers."
+excerpt: "Laravel Rust just launched, and SimpleStats supports it from day one. The official client crate tracks visitors, registrations, logins, payments and page views right inside your Rust app, server-side and without a cookie banner. Install it in three steps and see which channel brings your paying customers."
 tags:
   - Laravel
   - Rust
@@ -13,12 +13,9 @@ published: true
 author_id: 1
 ---
 
-Laravel just released [Laravel for Rust](https://laravel.com/rust), a Rust framework that brings Laravel's ideas to Rust: service providers, middleware, models, queues, Artisan-style commands. You create an app with `laravel new my-app --rust`, and it feels like Laravel from the first file you open.
+Laravel just released [Laravel Rust](https://laravel.com/rust), a Rust framework that brings Laravel's ideas to Rust: service providers, middleware, models, queues, Artisan-style commands. You create an app with `laravel new my-app --rust`, and it feels like Laravel from the first file you open.
 
 **SimpleStats supports it from day one.** Today we release the official client crate, [`simplestats-laravel-rust-client`](https://crates.io/crates/simplestats-laravel-rust-client). It tracks everything our PHP client tracks, right inside your Rust app, and sends it to the same dashboard. You see which source, campaign and landing page brings visitors, which of them sign up, and which of them pay.
-
-<!-- SCREENSHOT: Dashboard of a demo project running on Laravel for Rust (visitors, registrations, revenue, page views), "All Projects" or a single Rust project -->
-![SimpleStats dashboard of a Laravel for Rust app](...)
 
 ---
 
@@ -82,14 +79,11 @@ laravel simplestats:status
 
 It tells you whether your token works, the API is reachable and page views are on. The Laravel CLI passes the command on to your app, so `cargo run -- simplestats:status` does the same.
 
-<!-- SCREENSHOT: Terminal output of `laravel simplestats:status` with all lines green -->
-![Output of the simplestats:status command](...)
-
 ---
 
 ## Tracking Payments
 
-Laravel for Rust has no Cashier yet, so there are no provider presets like in the PHP client. Instead, you implement the `TrackablePayment` trait on the model where you store your payments. That works with any provider: Stripe, Paddle, Mollie, or your own invoicing.
+Laravel Rust has no Cashier yet, so there are no provider presets like in the PHP client. Instead, you implement the `TrackablePayment` trait on the model where you store your payments. That works with any provider: Stripe, Paddle, Mollie, or your own invoicing.
 
 ```rust
 // src/app.rs
@@ -158,17 +152,14 @@ You can read more about how we handle data on our [compliance page](/compliance)
 
 Both clients send to the same API. If you run a Laravel app on PHP and a new one on Rust, both are projects in the same team, side by side, with the same KPIs. You can compare them, filter them, or look at all of them at once.
 
-<!-- SCREENSHOT: Project switcher or "All Projects" view with a PHP project and a Rust project next to each other -->
-![A PHP and a Rust project in the same SimpleStats team](...)
-
 ---
 
 ## A Word on the Beta
 
-Laravel for Rust is a brand-new framework and still a 0.x beta, so its APIs can change before 1.0. Our crate starts at 1.0 and follows semantic versioning: when the framework changes, we release an update of the crate, and we'll tell you in the release notes if you need to change anything.
+Laravel Rust is a brand-new framework and still a 0.x beta, so its APIs can change before 1.0. Our crate starts at 1.0 and follows semantic versioning: when the framework changes, we release an update of the crate, and we'll tell you in the release notes if you need to change anything.
 
 If something doesn't work as expected in your app, please [open an issue on GitHub](https://github.com/simplestats-io/laravel-rust-client/issues). Early feedback helps us a lot.
 
 ---
 
-Building something with Laravel for Rust? Add the crate, register the provider, and see which channel brings your paying customers from day one. The setup is on our [Laravel for Rust page](/laravel-rust-analytics), every option is explained in the [docs](/docs/laravel-rust.html), and the crate is open source under the MIT license on [GitHub](https://github.com/simplestats-io/laravel-rust-client).
+Building something with Laravel Rust? Add the crate, register the provider, and see which channel brings your paying customers from day one. The setup is on our [Laravel Rust page](/laravel-rust-analytics), every option is explained in the [docs](/docs/laravel-rust.html), and the crate is open source under the MIT license on [GitHub](https://github.com/simplestats-io/laravel-rust-client).

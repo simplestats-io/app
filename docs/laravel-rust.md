@@ -1,10 +1,10 @@
 ---
-description: "Server-side analytics for Laravel for Rust apps: track visitors, registrations, logins, payments and page views with the official SimpleStats crate."
+description: "Server-side analytics for Laravel Rust apps: track visitors, registrations, logins, payments and page views with the official SimpleStats crate."
 ---
 
-# Laravel for Rust
+# Laravel Rust
 
-The official `simplestats-laravel-rust-client` crate brings SimpleStats to apps built on [Laravel for Rust](https://laravel.com/rust). It tracks the same data as the [Laravel client package](installation.md): visitors with their UTM parameters, referrer and entry page, registrations, logins, payments, page views, custom events and custom properties. Everything lands on the same dashboard, so a Laravel app on PHP and one on Rust can live side by side in the same team.
+The official `simplestats-laravel-rust-client` crate brings SimpleStats to apps built on [Laravel Rust](https://laravel.com/rust). It tracks the same data as the [Laravel client package](installation.md): visitors with their UTM parameters, referrer and entry page, registrations, logins, payments, page views, custom events and custom properties. Everything lands on the same dashboard, so a Laravel app on PHP and one on Rust can live side by side in the same team.
 
 ::: tip
 This page covers the setup. Every option, the payment trait and the differences to the PHP client are explained in the [README on GitHub](https://github.com/simplestats-io/laravel-rust-client#readme).
@@ -12,7 +12,7 @@ This page covers the setup. Every option, the payment trait and the differences 
 
 ## Requirements
 
-- Laravel for Rust 0.1
+- Laravel Rust 0.1
 - Rust 1.99 or later
 - A queue worker (page views stay off on the `sync` queue)
 
@@ -63,7 +63,7 @@ The command shows whether your token works, the API is reachable and page views 
 
 ## Payments
 
-Laravel for Rust has no Cashier, so there are no [payment provider](payment-providers.md) presets. Implement the `TrackablePayment` trait on the model where you store your payments and register it with `.track_payments::<Payment>()`. That works with any provider. Amounts are in cents:
+Laravel Rust has no Cashier, so there are no [payment provider](payment-providers.md) presets. Implement the `TrackablePayment` trait on the model where you store your payments and register it with `.track_payments::<Payment>()`. That works with any provider. Amounts are in cents:
 
 ```rust
 impl simplestats::TrackablePayment for Payment {
@@ -96,4 +96,4 @@ simplestats::track_custom_properties([("plan", "pro")], &user).await;
 - **Bot detection:** a built-in heuristic filters bots by default. For the same precision as the PHP client, enable the optional `bot-detection` feature of the crate (see the [README](https://github.com/simplestats-io/laravel-rust-client#bot-detection) for its licence).
 - **Headless and SPA setups:** set `SIMPLESTATS_TRACKING_STORAGE=cache` and `SIMPLESTATS_MIDDLEWARE_GROUPS=api`, as described in [Headless, SPA & Stateless](headless-stateless-spa.md).
 - **Static caching and marketing sites:** enable the [beacon](static-caching.md) with `SIMPLESTATS_BEACON_ENABLED=true`.
-- **Beta framework:** Laravel for Rust is still a 0.x beta. The crate follows semantic versioning, and the release notes tell you when an update needs a change in your app.
+- **Beta framework:** Laravel Rust is still a 0.x beta. The crate follows semantic versioning, and the release notes tell you when an update needs a change in your app.

@@ -100,7 +100,7 @@ export default defineConfig({
                     {text: 'Filament', link: '/filament-plugin'},
                     {text: 'Statamic', link: '/statamic-addon'},
                     {text: 'PHP Client', link: '/php-client'},
-                    {text: 'Laravel for Rust', link: '/laravel-rust'},
+                    {text: 'Laravel Rust', link: '/laravel-rust'},
                 ]
             },
             {

@@ -92,8 +92,8 @@ const setupSteps = computed(() => [
 
 const faqs = computed(() => [
     {
-        question: trans('Laravel for Rust is still in beta. Can I use the crate in production?'),
-        answer: trans('Yes. The crate is released as 1.0 and follows semantic versioning. Laravel for Rust itself is still a 0.x beta, so we update the crate whenever the framework changes its APIs. It sends its data to the same API as our PHP client.'),
+        question: trans('Laravel Rust is still in beta. Can I use the crate in production?'),
+        answer: trans('Yes. The crate is released as 1.0 and follows semantic versioning. Laravel Rust itself is still a 0.x beta, so we update the crate whenever the framework changes its APIs. It sends its data to the same API as our PHP client.'),
     },
     {
         question: trans('Do I need a cookie banner for Laravel analytics?'),
@@ -109,7 +109,7 @@ const faqs = computed(() => [
     },
     {
         question: trans('Which payment providers are supported?'),
-        answer: trans('All of them. Laravel for Rust has no Cashier yet, so the crate ships no provider adapters. Implement the TrackablePayment trait on the model where you store payments, and every payment is tracked, no matter if it comes from Stripe, Paddle or any other provider.'),
+        answer: trans('All of them. Laravel Rust has no Cashier yet, so the crate ships no provider adapters. Implement the TrackablePayment trait on the model where you store payments, and every payment is tracked, no matter if it comes from Stripe, Paddle or any other provider.'),
     },
     {
         question: trans('Is the crate open source?'),
@@ -136,11 +136,11 @@ function trackGetStartedClick() {
     <main class="min-h-screen relative">
         <section class="text-center pt-24 px-6">
             <h1 class="m-auto mb-8 max-w-4xl text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-none text-balance dark:text-white">
-                {{ $t('Analytics for your Laravel for Rust app') }}
+                {{ $t('Analytics for your Laravel Rust app') }}
             </h1>
 
             <p class="m-auto mb-10 max-w-screen-md font-light text-gray-500 md:text-lg lg:text-xl text-pretty dark:text-dark-400">
-                {{ $t('Laravel for Rust is here, and :app supports it from day one. The official client crate tracks visitors, registrations and payments right inside your app, so you see which channel brings paying customers.', {app: appName}) }}
+                {{ $t('Laravel Rust is here, and :app supports it from day one. The official client crate tracks visitors, registrations and payments right inside your app, so you see which channel brings paying customers.', {app: appName}) }}
             </p>
 
             <div class="flex flex-col sm:flex-row justify-center items-center gap-3">
@@ -227,7 +227,7 @@ function trackGetStartedClick() {
         <section class="flex justify-center px-4">
             <div class="w-full max-w-screen-md">
                 <SectionHeader id="faq" :eyebrow="$t('FAQ')">
-                    {{ $t('Questions about Laravel for Rust analytics') }}
+                    {{ $t('Questions about Laravel Rust analytics') }}
                 </SectionHeader>
 
                 <div class="space-y-4 px-2">
