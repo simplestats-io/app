@@ -14,7 +14,7 @@ class SendLifecycleMails extends Command
     public function handle(LifecycleMailService $lifecycleMails): void
     {
         if (! $this->option('pretend')) {
-            $this->info("Sent {$lifecycleMails->send()} lifecycle mail(s).");
+            $this->info("Queued {$lifecycleMails->send()} lifecycle mail(s).");
 
             return;
         }

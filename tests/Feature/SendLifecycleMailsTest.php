@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\SendLifecycleMail;
 use App\Models\Project;
 use App\Models\StatsVisitor;
 use App\Models\Team;
@@ -13,8 +14,13 @@ use App\Notifications\Lifecycle\SetupReminderNotification;
 use App\Notifications\Lifecycle\UpgradeOfferNotification;
 use App\Notifications\Lifecycle\WinBackNotification;
 use App\Services\SubscriptionService;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 
 beforeEach(function (): void {
@@ -68,6 +74,54 @@ it('reminds the owner once when the project never sent data after three days', f
         fn (InstallationReminderNotification $notification): bool => $notification->project()->is($project),
     );
     expect($this->team->lifecycleMails()->pluck('mail')->all())->toBe(['installation_reminder']);
+});
+
+it('queues the claimed mail once and sends it from a worker with a stale team context', function (): void {
+    Queue::fake([SendLifecycleMail::class]);
+    $project = createReminderProjectAgo($this, 24 * 4);
+
+    $this->artisan('app:send-lifecycle-mails')->expectsOutput('Queued 1 lifecycle mail(s).')->assertSuccessful();
+    $this->artisan('app:send-lifecycle-mails')->expectsOutput('Queued 0 lifecycle mail(s).')->assertSuccessful();
+    $job = Queue::pushed(SendLifecycleMail::class)->sole();
+
+    // Real sending: the mail looks up the team's projects while it renders.
+    Notification::swap(new ChannelManager(app()));
+    $renderedProject = null;
+    Event::listen(NotificationSending::class, function (NotificationSending $event) use (&$renderedProject): void {
+        $renderedProject = $event->notification->project();
+    });
+    $foreignOwner = User::factory()->withPersonalTeam()->create();
+    Context::add('team_id', $foreignOwner->personalTeam()->id);
+    auth()->setUser($foreignOwner);
+
+    unserialize(serialize($job))->handle();
+
+    expect($renderedProject?->is($project))->toBeTrue()
+        ->and($job->tries)->toBe(3)
+        ->and(auth()->user()->is($foreignOwner))->toBeTrue()
+        ->and(Context::get('team_id'))->toBe($foreignOwner->personalTeam()->id);
+});
+
+it('drops a queued mail when the owner opted out before it ran, the claim stays', function (): void {
+    Queue::fake([SendLifecycleMail::class]);
+    createReminderProjectAgo($this, 24 * 4);
+    $this->artisan('app:send-lifecycle-mails')->assertSuccessful();
+
+    $this->owner->touch('lifecycle_mails_opted_out_at');
+    Queue::pushed(SendLifecycleMail::class)->sole()->handle();
+
+    Notification::assertNothingSent();
+    expect($this->team->lifecycleMails()->pluck('mail')->all())->toBe(['installation_reminder']);
+});
+
+it('releases the claim when the mail cannot be queued, so the next run tries again', function (): void {
+    createReminderProjectAgo($this, 24 * 4);
+    Queue::shouldReceive('connection->push')->andThrow(new RuntimeException('Redis down'));
+    $this->withoutExceptionHandling();
+
+    $this->artisan('app:send-lifecycle-mails')->expectsOutput('Queued 0 lifecycle mail(s).')->assertSuccessful();
+
+    expect($this->team->lifecycleMails()->exists())->toBeFalse();
 });
 
 it('does not remind teams that already received data', function (): void {

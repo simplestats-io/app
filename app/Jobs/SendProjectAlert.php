@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Concerns\RetriesDelivery;
 use App\Models\Project;
 use App\Models\StatsPayment;
 use App\Models\StatsUser;
@@ -22,11 +23,7 @@ use Illuminate\Support\Facades\Context;
 class SendProjectAlert implements ShouldQueue
 {
     use Queueable;
-
-    public int $tries = 3;
-
-    /** @var list<int> */
-    public array $backoff = [60, 300];
+    use RetriesDelivery;
 
     /** @var class-string<StatsPayment|StatsUser> */
     public string $statsClass;

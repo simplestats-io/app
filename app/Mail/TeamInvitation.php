@@ -2,17 +2,19 @@
 
 namespace App\Mail;
 
+use App\Concerns\RetriesDelivery;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\URL;
 use Laravel\Jetstream\TeamInvitation as TeamInvitationModel;
 
-class TeamInvitation extends Mailable
+class TeamInvitation extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RetriesDelivery, SerializesModels;
 
     /**
      * The team invitation instance.

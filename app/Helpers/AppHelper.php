@@ -4,6 +4,7 @@ namespace App\Helpers;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
@@ -74,6 +75,36 @@ class AppHelper
         if (config('app.timezone') !== $teamTimezone) {
             Config::set('app.timezone', $teamTimezone);
             date_default_timezone_set($teamTimezone);
+        }
+    }
+
+    /**
+     * Runs the callback in the team's context and puts auth, context and timezone back afterwards:
+     * a queue worker keeps them for its next job, which would then read another team's data.
+     *
+     * @template TReturn
+     *
+     * @param  Closure(): TReturn  $callback
+     * @return TReturn
+     */
+    public static function actingForTeam(int $teamId, ?Authenticatable $actor, Closure $callback): mixed
+    {
+        $previousTeamId = Context::get('team_id');
+        $previousUser = auth()->user();
+        $previousTimezone = config('app.timezone');
+        $previousDefaultTimezone = date_default_timezone_get();
+
+        Context::add('team_id', $teamId);
+        $actor instanceof Authenticatable ? auth()->setUser($actor) : auth()->forgetUser();
+        self::ensureTeamTimezone();
+
+        try {
+            return $callback();
+        } finally {
+            $previousTeamId === null ? Context::forget('team_id') : Context::add('team_id', $previousTeamId);
+            $previousUser instanceof Authenticatable ? auth()->setUser($previousUser) : auth()->forgetUser();
+            Config::set('app.timezone', $previousTimezone);
+            date_default_timezone_set($previousDefaultTimezone);
         }
     }
 

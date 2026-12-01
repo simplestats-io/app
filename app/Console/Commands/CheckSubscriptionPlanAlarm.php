@@ -35,8 +35,8 @@ class CheckSubscriptionPlanAlarm extends Command
             }
 
             if ($alarms = resolve(SubscriptionService::class)->getPlanAlarm($team)) {
-                Mail::to($team->owner->email)->send(new SubscriptionPlanAlarm($team->owner, $alarms));
-                $this->info('Alarm Mail sent to '.$team->owner->email);
+                Mail::to($team->owner->email)->queue(new SubscriptionPlanAlarm($team->owner, $alarms));
+                $this->info('Alarm mail queued for '.$team->owner->email);
             }
         });
     }

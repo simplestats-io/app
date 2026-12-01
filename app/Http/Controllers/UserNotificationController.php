@@ -5,13 +5,11 @@ namespace App\Http\Controllers;
 use App\Enums\UserNotificationFrequency;
 use App\Http\DataProviders\UserNotificationIndexDataProvider;
 use App\Http\Requests\UpdateUserNotificationRequest;
+use App\Jobs\SendProjectReport;
 use App\Models\UserNotification;
-use App\Notifications\ProjectReportNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
-
-use function Illuminate\Support\defer;
 
 class UserNotificationController extends Controller
 {
@@ -56,12 +54,10 @@ class UserNotificationController extends Controller
             ]);
         }
 
-        $notification->load('user', 'notifiable');
-
-        defer(fn () => $notification->user->notify(new ProjectReportNotification($notification, now(), auth()->user()->currentTeam)));
+        dispatch(new SendProjectReport($notification->id, now(), force: true));
 
         return back()->with('flash', [
-            'banner' => 'Report sent',
+            'banner' => 'Report queued, it arrives in a few minutes.',
         ]);
     }
 }

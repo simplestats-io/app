@@ -16,11 +16,10 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Context;
 
 /**
- * currently we can't use ShouldQueue here because the notification is already triggered by a queued job,
- * and we would get issues with the unserialization of the StatsPayment model, cause of missing team context
+ * Not queued itself: SendProjectReport sends it and sets the team context first, the stats it
+ * renders are team-scoped.
  */
 class ProjectReportNotification extends Notification
 {
@@ -50,9 +49,6 @@ class ProjectReportNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        Context::add('team_id', $this->team->id);
-        auth()->setUser($this->notification->user);
-
         $projectName = $this->notification->notifiable->name;
         $timeRange = $this->getTimeRange();
 
@@ -62,7 +58,7 @@ class ProjectReportNotification extends Notification
             $projectName.
             ($timeRange !== '' ? ' ('.$timeRange.')' : '');
 
-        $mail = (new MailMessage)
+        return (new MailMessage)
             ->subject($subject)
             ->markdown('emails.project-report', [
                 'frequency' => $this->notification->frequency,
@@ -75,10 +71,6 @@ class ProjectReportNotification extends Notification
                 'statsGroups' => $this->getStatsGroups(),
                 'statsGroupsPrev' => $this->getStatsGroups(previous: true),
             ]);
-
-        $this->notification->update(['sent_at' => $this->time]);
-
-        return $mail;
     }
 
     private function getTimeRange(): string

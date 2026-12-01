@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Concerns\RetriesDelivery;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Lang;
 
 class WelcomeMailNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesDelivery;
 
     public function __construct(
         public User $user

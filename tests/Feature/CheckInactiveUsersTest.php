@@ -5,7 +5,10 @@ use App\Models\User;
 use App\Notifications\UserDeletedNotification;
 use App\Notifications\UserInactiveNotification;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(fn () => $this->skipUnlessSaas());
 
@@ -279,4 +282,32 @@ it('still marks a forgotten account whose app keeps sending data', function (): 
 
     expect($user->fresh()->deleted_at)->not->toBeNull();
     Notification::assertSentTo($user, UserDeletedNotification::class);
+});
+
+it('queues the deletion mail with retries and still delivers it to the soft-deleted user', function (): void {
+    Queue::fake();
+    $user = User::factory()->withPersonalTeam()->create(['inactive_since' => now()->subDays(11)]);
+
+    $this->artisan('app:check-inactive-users');
+
+    $job = Queue::pushed(SendQueuedNotifications::class, fn (SendQueuedNotifications $job): bool => $job->notification instanceof UserDeletedNotification)->sole();
+    expect($job->tries)->toBe(3)->and($job->backoff())->toBe([60, 300]);
+
+    unserialize(serialize($job))->handle(resolve(ChannelManager::class));
+
+    $recipients = collect(resolve('mailer')->getSymfonyTransport()->messages())
+        ->flatMap(fn ($message): array => $message->getEnvelope()->getRecipients())
+        ->map->getAddress();
+    expect($recipients->all())->toBe([$user->email]);
+});
+
+it('queues the inactivity warnings', function (): void {
+    Queue::fake();
+    User::factory()->withPersonalTeam()->create(['last_login_at' => now()->subDays(51)]);
+    User::factory()->withPersonalTeam()->create(['last_login_at' => now()->subDays(70), 'inactive_since' => now()->subDays(10)]);
+
+    $this->artisan('app:check-inactive-users');
+
+    Queue::assertPushed(SendQueuedNotifications::class, fn (SendQueuedNotifications $job): bool => $job->notification instanceof UserInactiveNotification && $job->notification->daysLeft === 10);
+    Queue::assertPushed(SendQueuedNotifications::class, fn (SendQueuedNotifications $job): bool => $job->notification instanceof UserInactiveNotification && $job->notification->daysLeft === 1);
 });

@@ -30,8 +30,8 @@ class SendCustomMail extends Command
     {
         $user = User::findOrFail($this->argument('userId'));
 
-        Mail::to($user->email)->send(new CustomMail($user, $this->argument('title'), $this->argument('message')));
+        Mail::to($user->email)->queue(new CustomMail($user, $this->argument('title'), $this->argument('message')));
 
-        $this->info('Custom mail has been sent successfully.');
+        $this->info('Custom mail has been queued.');
     }
 }
