@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bfee100634ba71e3bf12950ca82f7bb5",
+    "content-hash": "8758708c9306b7fc7fa3e4cdb3a7a02e",
     "packages": [
         {
             "name": "ashallendesign/laravel-exchange-rates",
@@ -8124,6 +8124,70 @@
                 }
             ],
             "time": "2026-06-11T13:22:14+00:00"
+        },
+        {
+            "name": "simplestats-io/php-client",
+            "version": "v1.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/simplestats-io/php-client.git",
+                "reference": "8f8833a506d75702c73ddbe69ab0e81761032643"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/simplestats-io/php-client/zipball/8f8833a506d75702c73ddbe69ab0e81761032643",
+                "reference": "8f8833a506d75702c73ddbe69ab0e81761032643",
+                "shasum": ""
+            },
+            "require": {
+                "guzzlehttp/guzzle": "^7.5",
+                "matomo/device-detector": "^6.5",
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "pestphp/pest": "^3.7",
+                "phpstan/phpstan": "^2.1"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "SimpleStatsIo\\PhpClient\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Zacharias Creutznacher",
+                    "email": "zacharias.creutznacher@gmail.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Plain PHP client for SimpleStats analytics. Track visitors, registrations, and payments. Discover which channels actually drive revenue, not just traffic. Server-side, GDPR compliant.",
+            "homepage": "https://github.com/simplestats-io/php-client",
+            "keywords": [
+                "analytics",
+                "gdpr",
+                "marketing-attribution",
+                "php",
+                "revenue-attribution",
+                "server-side-tracking",
+                "simplestats-io",
+                "tracking"
+            ],
+            "support": {
+                "issues": "https://github.com/simplestats-io/php-client/issues",
+                "source": "https://github.com/simplestats-io/php-client/tree/v1.1.0"
+            },
+            "time": "2026-12-01T13:18:37+00:00",
+            "published-time": "2026-12-01T13:23:37+00:00"
         },
         {
             "name": "spatie/db-dumper",

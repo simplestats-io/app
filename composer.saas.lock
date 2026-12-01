@@ -12116,7 +12116,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/simplestats-io/laravel-client",
-                "reference": "3f8ce66a9b31377c0c167c9b02cc832d6e270a0a"
+                "reference": "58de28c0f1aafc8e66ff5679fbf58f81f6300f7e"
             },
             "require": {
                 "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
@@ -12224,7 +12224,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/simplestats-io/php-client",
-                "reference": "72d63a9d86b3b24434e56d73bae50b9c1eed1821"
+                "reference": "bec7c92a503857d5cbc234444565e149e829f48e"
             },
             "require": {
                 "guzzlehttp/guzzle": "^7.5",
