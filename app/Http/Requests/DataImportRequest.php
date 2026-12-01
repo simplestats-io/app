@@ -74,6 +74,9 @@ class DataImportRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:200',
+                // printable ASCII only: the HTTP client refuses a header with a control character,
+                // and its message holds the whole key
+                'regex:/^[\x21-\x7E]+$/D',
             ],
             'fathom_site_id' => [
                 'exclude_unless:type,'.DataImportType::FATHOM->value,
@@ -93,6 +96,7 @@ class DataImportRequest extends FormRequest
     {
         return [
             'fathom_api_key.required_with' => 'Enter the Fathom API key that belongs to the site ID.',
+            'fathom_api_key.regex' => 'The Fathom API key holds a character that is not part of a key. Please copy it again.',
             'fathom_site_id.required_with' => 'Enter the ID of the Fathom site the API key is used for.',
         ];
     }

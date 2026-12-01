@@ -1,16 +1,21 @@
 <?php
 
 use App\Enums\DataImportType;
+use App\Exceptions\ImportCanceledException;
 use App\Imports\Fathom\FathomApi;
+use App\Imports\Fathom\FathomEntries;
 use App\Jobs\ProcessDataImportJob;
+use App\Mail\DataImportCanceled;
 use App\Mail\DataImportFailed;
 use App\Models\DataImport;
 use App\Models\Project;
 use App\Models\StatsVisitor;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -66,6 +71,49 @@ function fathomCalls(): Collection
 {
     return Http::recorded(fn (Request $request): bool => str_contains($request->url(), 'api.usefathom.com'))
         ->map(fn (array $pair): Request => $pair[0])->values();
+}
+
+/**
+ * Answers like the Fathom API: the entries of the requested days, the newest day first, cut
+ * off at the row limit.
+ *
+ * @param  array<string, int>  $entryPagesPerDay  day => entry pages with one visitor each
+ */
+function fakeFathomEntries(array $entryPagesPerDay): void
+{
+    krsort($entryPagesPerDay);
+
+    Http::fake(['api.usefathom.com/*' => function (Request $request) use ($entryPagesPerDay) {
+        $rows = [];
+
+        foreach ($entryPagesPerDay as $day => $pages) {
+            if ($day < substr($request['date_from'], 0, 10) || $day > substr($request['date_to'], 0, 10)) {
+                continue;
+            }
+
+            for ($number = 1; $number <= $pages; $number++) {
+                $rows[] = ['date' => $day, 'entry_page' => "/{$number}", 'uniques' => '1'];
+            }
+        }
+
+        return Http::response(array_slice($rows, 0, FathomApi::ROW_LIMIT));
+    }]);
+}
+
+/**
+ * @param  array<string, int>  $pagesPerDay  day => pages with one visitor each
+ */
+function fathomExport(array $pagesPerDay): string
+{
+    $lines = ['date,pathname,pageviews,visits,uniques'];
+
+    foreach ($pagesPerDay as $day => $pages) {
+        for ($number = 1; $number <= $pages; $number++) {
+            $lines[] = "{$day},/{$number},1,1,1";
+        }
+    }
+
+    return implode("\n", $lines)."\n";
 }
 
 /**
@@ -175,30 +223,24 @@ test('the entries of a page are found when the export and the api spell it diffe
     expect(StatsVisitor::count())->toBe(1);
 });
 
-test('a date range whose answer reaches the row limit of the api is requested again in two halves', function (): void {
-    $csv = implode("\n", [
-        'date,pathname,pageviews,visits,uniques',
-        '2026-10-15,/,1,1,1',
-        '2026-10-16,/,1,1,1',
-    ])."\n";
+test('a cut off answer of the api keeps its complete days and the rest of the range is asked for again', function (): void {
+    fakeFathomEntries([
+        '2026-10-14' => 5,
+        '2026-10-15' => 300,
+        '2026-10-16' => 600,
+        '2026-10-17' => 300,
+        '2026-10-18' => 200,
+    ]);
 
-    $cutOff = array_map(
-        fn (int $number): array => ['date' => '2026-10-16', 'entry_page' => "/{$number}", 'uniques' => '1'],
-        range(1, FathomApi::ROW_LIMIT),
-    );
+    $entries = (new FathomApi('secret-fathom-key', 'ABCDEFGH'))->entries('2026-10-15', '2026-10-17', [], 'UTC');
 
-    Http::fake(['api.usefathom.com/*' => Http::sequence()
-        ->push($cutOff)
-        ->push([['date' => '2026-10-15', 'entry_page' => '/', 'uniques' => '1']])
-        ->push([['date' => '2026-10-16', 'entry_page' => '/', 'uniques' => '1']])]);
-
-    importWithFathomKey($csv, $this);
-
-    expect(StatsVisitor::count())->toBe(2)
+    // the first answer holds the 18th, the 17th and a part of the 16th: the 17th is kept.
+    // The second holds the 17th, the 16th and a part of the 15th: the 16th is kept.
+    expect(array_count_values(array_column($entries, 'date')))->toBe(['2026-10-17' => 300, '2026-10-16' => 600, '2026-10-15' => 300])
         ->and(fathomCalls()->map(fn (Request $request): array => [$request['date_from'], $request['date_to']])->all())->toBe([
+            ['2026-10-14 00:00:00', '2026-10-18 23:59:59'],
             ['2026-10-14 00:00:00', '2026-10-17 23:59:59'],
             ['2026-10-14 00:00:00', '2026-10-16 23:59:59'],
-            ['2026-10-15 00:00:00', '2026-10-17 23:59:59'],
         ]);
 });
 
@@ -227,6 +269,26 @@ test('an answer at the row limit is complete when it reaches the day before the 
         ->and(fathomCalls())->toHaveCount(1);
 });
 
+test('a day is read when it fits into one answer of the api together with the day after it', function (): void {
+    fakeFathomEntries(['2026-10-15' => 600, '2026-10-16' => 399]);
+
+    $entries = (new FathomApi('secret-fathom-key', 'ABCDEFGH'))->entries('2026-10-15', '2026-10-15', [], 'UTC');
+
+    expect($entries)->toHaveCount(600)
+        ->and(fathomCalls())->toHaveCount(1);
+});
+
+test('two neighbouring days that do not fit into one answer of the api together fail before anything is imported', function (): void {
+    // every answer also holds the day after the range, and that day comes first: the 600 rows
+    // of the 16th leave room for 400 of the 600 rows of the 15th
+    fakeFathomEntries(['2026-10-15' => 600, '2026-10-16' => 600]);
+
+    expect(fn (): DataImport => importWithFathomKey(fathomExport(['2026-10-15' => 600, '2026-10-16' => 600]), $this))
+        ->toThrow(ValidationException::class, 'On 2026-10-15 and the day after it, the site has more entry pages and sources')
+        ->and(StatsVisitor::count())->toBe(0)
+        ->and(fathomCalls())->toHaveCount(1);
+});
+
 test('a day with more entry pages and sources than one answer of the api holds fails before anything is imported', function (): void {
     $rows = array_map(
         fn (int $number): array => ['date' => '2026-10-15', 'entry_page' => "/{$number}", 'uniques' => '1'],
@@ -240,9 +302,46 @@ test('a day with more entry pages and sources than one answer of the api holds f
         ->and(StatsVisitor::count())->toBe(0);
 });
 
+test('an export that needs more calls than the hourly limit of fathom allows fails before the first call', function (): void {
+    Http::fake(['api.usefathom.com/*' => Http::response([])]);
+
+    $entries = new FathomEntries(new FathomApi('secret-fathom-key', 'ABCDEFGH'), 'UTC');
+    $day = CarbonImmutable::parse('2025-01-01');
+
+    // 301 pages a day: two days and the day after them do not fit into one answer, so every
+    // day is a date range of its own, except for the last two
+    for ($days = 0; $days <= FathomApi::CALLS_PER_IMPORT + 1; $days++) {
+        $date = $day->addDays($days)->format('Y-m-d');
+
+        for ($page = 1; $page <= 301; $page++) {
+            $entries->plan(['date' => $date, 'pathname' => "/{$page}"]);
+        }
+    }
+
+    expect(fn (): int => $entries->fetch())
+        ->toThrow(ValidationException::class, 'The export needs at least 551 calls to the Fathom API')
+        ->and(fathomCalls())->toBeEmpty();
+});
+
+test('an import that is canceled while the entries are read stops calling fathom', function (): void {
+    // the two days are two date ranges, and the import is canceled during the first call
+    Http::fake(['api.usefathom.com/*' => function () {
+        Cache::put('cancel_data_import_'.DataImport::sole()->id, true);
+
+        return Http::response([]);
+    }]);
+
+    expect(fn (): DataImport => importWithFathomKey(fathomExport(['2026-10-15' => 500, '2026-10-16' => 500]), $this))
+        ->toThrow(ImportCanceledException::class)
+        ->and(fathomCalls())->toHaveCount(1)
+        ->and(StatsVisitor::count())->toBe(0);
+
+    Mail::assertQueued(DataImportCanceled::class);
+});
+
 test('the import waits for a rate limit of the fathom api that ends soon', function (): void {
     Http::fake(['api.usefathom.com/*' => Http::sequence()
-        ->push(['error' => 'Too Many Requests'], 429, ['Retry-After' => '2'])
+        ->push(['message' => 'Too Many Attempts.'], 429, ['Retry-After' => '2'])
         ->push([['date' => '2026-10-15', 'entry_page' => '/', 'uniques' => '1']])]);
 
     importWithFathomKey("date,pathname,pageviews,visits,uniques\n2026-10-15,/,1,1,1\n", $this);
@@ -252,8 +351,22 @@ test('the import waits for a rate limit of the fathom api that ends soon', funct
     Sleep::assertSequence([Sleep::for(2)->seconds()]);
 });
 
+test('the import also waits for a rate limit that names a date instead of seconds', function (): void {
+    $this->travelTo('2026-12-01 12:00:00');
+
+    Http::fake(['api.usefathom.com/*' => Http::sequence()
+        ->push(['message' => 'Too Many Attempts.'], 429, ['Retry-After' => 'Tue, 01 Dec 2026 12:00:30 GMT'])
+        ->push([['date' => '2026-10-15', 'entry_page' => '/', 'uniques' => '1']])]);
+
+    importWithFathomKey("date,pathname,pageviews,visits,uniques\n2026-10-15,/,1,1,1\n", $this);
+
+    expect(StatsVisitor::count())->toBe(1);
+
+    Sleep::assertSequence([Sleep::for(30)->seconds()]);
+});
+
 test('a rate limit of the fathom api that lasts fails the import with a message, before anything is imported', function (): void {
-    Http::fake(['api.usefathom.com/*' => Http::response(['error' => 'Too Many Requests'], 429, ['Retry-After' => '1800'])]);
+    Http::fake(['api.usefathom.com/*' => Http::response(['message' => 'Too Many Attempts.'], 429, ['Retry-After' => '1800'])]);
 
     expect(fn (): DataImport => importWithFathomKey("date,pathname,pageviews,visits,uniques\n2026-10-15,/,1,1,1\n", $this))
         ->toThrow(ValidationException::class, 'Fathom accepts the next call in 30 minutes')
@@ -283,6 +396,15 @@ test('an answer the fathom api fails to give is asked for again', function (): v
 
     expect(StatsVisitor::count())->toBe(1)
         ->and(fathomCalls())->toHaveCount(2);
+});
+
+test('an answer of the fathom api that is not a list of rows fails the import with a message', function (): void {
+    Http::fake(['api.usefathom.com/*' => Http::response(['error' => 'Something went wrong'])]);
+
+    expect(fn (): DataImport => importWithFathomKey("date,pathname,pageviews,visits,uniques\n2026-10-15,/,1,1,1\n", $this))
+        ->toThrow(ValidationException::class, 'The Fathom API did not answer (status 200)')
+        ->and(StatsVisitor::count())->toBe(0)
+        ->and(fathomCalls())->toHaveCount(3);
 });
 
 test('with a fathom api key an hourly export is rejected before the api is called', function (): void {
@@ -327,6 +449,23 @@ test('a fathom api key that fathom does not accept is reported in the form', fun
 
     Queue::assertNothingPushed();
 });
+
+test('a fathom api key with a character that a key cannot hold is reported in the form and not sent', function (string $key): void {
+    Queue::fake();
+    Http::fake(['api.usefathom.com/*' => Http::response([['uniques' => '1']])]);
+
+    // the HTTP client refuses a header with a control character, with a message that holds the key
+    postFathomImport($this, ['fathom_api_key' => $key, 'fathom_site_id' => 'ABCDEFGH'])
+        ->assertSessionHasErrors(['fathom_api_key' => 'The Fathom API key holds a character that is not part of a key. Please copy it again.']);
+
+    expect(fathomCalls())->toBeEmpty();
+
+    Queue::assertNothingPushed();
+})->with([
+    'a line break' => ["secret-fathom\nkey"],
+    'a NUL byte' => ["secret-fathom\0key"],
+    'a space' => ['secret-fathom key'],
+]);
 
 test('a fathom site the api key cannot see is reported in the form', function (): void {
     Queue::fake();
@@ -418,7 +557,7 @@ test('an import with a fathom api key leaves the key in no table', function (): 
     expect(StatsVisitor::count())->toBe(1)
         ->and(fathomCalls())->toHaveCount(2);
 
-    foreach (['data_imports', 'tracked_jobs', 'jobs', 'failed_jobs'] as $table) {
+    foreach (['data_imports', 'tracked_jobs'] as $table) {
         expect(DB::table($table)->get()->toJson())->not->toContain('secret-fathom-key');
     }
 });

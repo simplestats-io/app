@@ -3,6 +3,7 @@
 namespace App\Imports\Fathom;
 
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -82,15 +83,30 @@ class FathomEntries
     /**
      * Reads all entries before anything is imported, so that a failing call leaves nothing behind.
      *
+     * @param  (Closure(): void)|null  $beforeEachRange  where the import looks whether it was canceled
      * @return int the number of entries, which is the number of visitors of the import
      *
      * @throws ValidationException
      */
-    public function fetch(): int
+    public function fetch(?Closure $beforeEachRange = null): int
     {
+        $ranges = $this->ranges();
+
+        // every date range is at least one call, and no answer is kept for a second attempt:
+        // an import that cannot finish within the hourly limit would use it up for nothing
+        if (count($ranges) > FathomApi::CALLS_PER_IMPORT) {
+            throw ValidationException::withMessages([
+                'file' => 'The export needs at least '.number_format(count($ranges)).' calls to the Fathom API, more than one import can make before the hourly limit of Fathom is reached. Nothing was imported. Please import a shorter date range.',
+            ]);
+        }
+
         $total = 0;
 
-        foreach ($this->ranges() as [$from, $to]) {
+        foreach ($ranges as [$from, $to]) {
+            if ($beforeEachRange instanceof Closure) {
+                $beforeEachRange();
+            }
+
             foreach ($this->api->entries($from, $to, (array) $this->sourceColumns, $this->timezone) as $row) {
                 $day = substr((string) $row['date'], 0, 10);
 

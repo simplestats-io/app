@@ -4,6 +4,7 @@ namespace App\Imports\Fathom;
 
 use App\Contracts\StatsImporter;
 use App\Contracts\StreamsImportFile;
+use App\Exceptions\ImportCanceledException;
 use App\Imports\StatsPageViewImport;
 use App\Imports\StatsVisitorImport;
 use App\Models\DataImport;
@@ -12,6 +13,7 @@ use Carbon\CarbonInterface;
 use Generator;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -91,7 +93,7 @@ class FathomImport implements StatsImporter, StreamsImportFile
 
         // progress counts the synthesized visitors, not the (aggregated) file rows
         $this->dataImport->update([
-            'rows_max' => max(1, $entries?->fetch() ?? $visitors),
+            'rows_max' => max(1, $entries?->fetch($this->throwIfCanceled(...)) ?? $visitors),
         ]);
 
         $this->visitorImport = new StatsVisitorImport($this->dataImport);
@@ -170,6 +172,19 @@ class FathomImport implements StatsImporter, StreamsImportFile
         $validate($rows);
 
         return $visitors;
+    }
+
+    /**
+     * Reading the entries can take minutes, and a canceled import should stop calling Fathom.
+     * After that the visitor and page view imports look for the cancel themselves.
+     *
+     * @throws ImportCanceledException
+     */
+    private function throwIfCanceled(): void
+    {
+        if (Cache::pull('cancel_data_import_'.$this->dataImport->id)) {
+            throw new ImportCanceledException;
+        }
     }
 
     /**

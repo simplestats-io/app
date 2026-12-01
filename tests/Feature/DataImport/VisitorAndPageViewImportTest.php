@@ -215,6 +215,28 @@ test('two spellings of one page are counted as one page of the visitor', functio
         ->and(viewTotals($this->project))->toBe(['views' => 3, 'viewers' => 1]);
 });
 
+test('a page gets its further viewers from visitors who entered on another page', function (): void {
+    // "/pricing" has three viewers: two visitors entered there, the third one entered on "/blog".
+    // The first row needs a viewer without an entry, and that is never its own visitor or the
+    // visitor of the second row, who have both viewed the page already.
+    runImport(DataImportType::FATHOM, implode("\n", [
+        'date,referrer_hostname,pathname,pageviews,visits,uniques',
+        '2026-10-15,www.google.com,/pricing,2,1,2',
+        '2026-10-15,,/pricing,1,1,1',
+        '2026-10-15,,/blog,1,1,1',
+    ])."\n", $this);
+
+    $viewersOfPricing = DB::table('stats_visitor_pages')
+        ->join('stats_pages', 'stats_pages.id', '=', 'stats_visitor_pages.stats_page_id')
+        ->where('stats_visitor_pages.project_id', $this->project->id)
+        ->where('stats_pages.name', '/pricing')
+        ->count();
+
+    expect(StatsVisitor::count())->toBe(3)
+        ->and($viewersOfPricing)->toBe(3)
+        ->and(viewTotals($this->project))->toBe(['views' => 4, 'viewers' => 3]);
+});
+
 test('the visitors of a fathom day stay on that day when daylight saving time starts', function (): void {
     $this->team->update(['timezone' => 'Europe/Berlin']);
 

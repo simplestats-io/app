@@ -115,6 +115,7 @@ const startImport = () => {
                     :id="`${tool.id}_api_key`"
                     v-model="form.fathom_api_key"
                     type="password"
+                    autocomplete="new-password"
                     class="mt-1 block w-full"
                 />
             </div>

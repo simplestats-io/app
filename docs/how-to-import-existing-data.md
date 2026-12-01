@@ -367,8 +367,8 @@ A few things to know:
 
 - **The export has to be grouped Daily.** An hourly export is rejected when a key is given.
 - **Create the export in your team's timezone**, as described above. Fathom is asked for the days of that timezone.
-- **Fathom limits the API calls per hour** (600 on the plan that is included). The import needs one call for about 900 combinations of day, entry page and source, which was about 200 calls for five years of a site with 150 visitors a day. If the limit is reached, the import stops before anything is imported and tells you how long to wait. Import a shorter date range in that case.
-- **A day with more than about 1,000 combinations of entry page and source** cannot be read from the Fathom API. The import stops before anything is imported.
+- **Fathom limits the API calls per hour** (600 on the plan that is included). The import needs one call for about 900 combinations of day, entry page and source, which was about 200 calls for five years of a site with 150 visitors a day. An export that needs more than 550 calls is rejected before the first call. If the limit is reached during an import, because the key was also used elsewhere in that hour, the import stops before anything is imported and tells you how long to wait. Import a shorter date range in both cases.
+- **A day and the day after it can have at most 999 combinations of entry page and source together.** For a site with even traffic that is about 500 a day. The Fathom API returns 1,000 rows per answer, and a day can only be read together with the day after it. If two days do not fit, the import stops before anything is imported.
 
 Some data cannot be assigned and is left out:
 
