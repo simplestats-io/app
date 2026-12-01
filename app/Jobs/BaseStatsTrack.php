@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\StatsVisitor;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Context;
 
 abstract class BaseStatsTrack implements ShouldQueue
@@ -53,9 +54,11 @@ abstract class BaseStatsTrack implements ShouldQueue
 
     protected function resolveVisitorHash(): void
     {
-        if (isset($this->input['visitor_hash'])) {
-            $this->input['stats_visitor_id'] = StatsVisitor::where('visitor_hash', $this->input['visitor_hash'])->first()?->id ?? null;
-            unset($this->input['visitor_hash']);
+        // Pulled even when null: the key must never reach fill(), the stats tables have no such column.
+        $visitorHash = Arr::pull($this->input, 'visitor_hash');
+
+        if ($visitorHash !== null) {
+            $this->input['stats_visitor_id'] = StatsVisitor::where('visitor_hash', $visitorHash)->first()?->id;
         }
     }
 }

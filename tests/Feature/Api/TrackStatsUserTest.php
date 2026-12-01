@@ -279,6 +279,17 @@ test('unknown visitor_hash leaves the registration unlinked', function (): void 
     expect($statsUser->stats_visitor_id)->toBeNull();
 });
 
+test('a null visitor_hash is ignored instead of written to stats_users', function (): void {
+    $userId = (string) fake()->unique()->randomNumber(5);
+
+    $this->postJson('/api/v1/stats-user', validUserPayload(['id' => $userId, 'visitor_hash' => null]), apiHeaders($this->token))->assertOk();
+    $this->postJson('/api/v1/stats-user', validUserPayload(['id' => $userId, 'visitor_hash' => null]), apiHeaders($this->token))->assertOk();
+
+    setUserProjectContext($this->project);
+
+    expect(StatsUser::where('id', $userId)->first())->registered->toBeTrue();
+});
+
 test('events_count_monthly is incremented on team via StatsObserver', function (): void {
     $team = $this->project->team;
     $initialCount = $team->events_count_monthly;
