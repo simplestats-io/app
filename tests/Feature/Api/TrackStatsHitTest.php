@@ -184,6 +184,29 @@ test('an invalid hit is rejected with 422', function (): void {
         ->assertJsonValidationErrors(['url', 'status']);
 });
 
+test('a url that is no http or https url with a host is rejected with 422', function (mixed $url): void {
+    $this->postJson('/api/v1/stats-hit', hitPayload(['url' => $url]), apiHeaders($this->token))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['url']);
+})->with([
+    'a path' => ['/blog/hello'],
+    'no host' => ['https://'],
+    'another scheme' => ['ftp://example.com/blog/hello'],
+    'an array' => [['https://example.com/blog/hello']],
+]);
+
+test('a query string with characters that browsers send unencoded is counted', function (string $source): void {
+    $this->postJson('/api/v1/stats-hit', hitPayload(['url' => 'https://example.com/blog/hello?utm_source='.$source]), apiHeaders($this->token))
+        ->assertOk()
+        ->assertJson(['tracked' => true]);
+
+    expect(hitVisitors($this->project))->toBe([['source' => $source, 'referer' => 'google.com', 'entry' => '/blog/hello']]);
+})->with([
+    'a pipe' => ['laravel|php'],
+    'curly braces' => ['{keyword}'],
+    'a percent sign without an escape' => ['50%off'],
+]);
+
 test('hits use the page view rate limit bucket', function (): void {
     RateLimiter::for('page-views', fn () => Limit::perMinute(1)->by('page-views-test'));
 
