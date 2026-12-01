@@ -2,6 +2,14 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.16.2 - 2026-12-01
+
+### Fixed
+
+- A social login that the provider rejects (for example after reloading the callback page) now shows a "please try again" message instead of an error page.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.16.1...v7.16.2
+
 ## v7.16.1 - 2026-12-01
 
 ### Fixed
