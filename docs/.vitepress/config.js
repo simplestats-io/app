@@ -79,8 +79,8 @@ export default defineConfig({
                 ]
             },
             {
-                text: 'Frontend Frameworks',
-                collapsed: true,
+                text: 'Frontends & Static Sites',
+                collapsed: false,
                 items: [
                     {text: 'Overview', link: '/frontend-frameworks'},
                     {text: 'Next.js', link: '/nextjs'},

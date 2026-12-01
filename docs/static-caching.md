@@ -152,6 +152,10 @@ Pages on your `except` list are not counted through the script either, so `admin
 
 If your web server answers `.js` requests from disk without falling back to `index.php`, add an exception for the script path, otherwise it returns a 404.
 
+## Static site without Laravel
+
+A site with no Laravel app at all (Hugo, Jekyll, Eleventy, plain HTML) has no beacon to send to. On Cloudflare a small Worker in front of the site forwards each request to SimpleStats instead, see [Static Sites on Cloudflare Workers](./cloudflare-workers.md).
+
 ## Headless and SPA setups
 
 If your frontend is a separate application rather than a cached version of your Laravel app, the beacon is not what you want. See [Headless, SPA & Stateless](./headless-stateless-spa.md) instead, it covers the same context forwarding with headers and the `cache` tracking storage.
