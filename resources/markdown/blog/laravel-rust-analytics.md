@@ -1,7 +1,7 @@
 ---
 title: "Analytics for Laravel for Rust: SimpleStats Supports It from Day One"
 slug: "laravel-rust-analytics"
-date: "2026-12-02"
+date: "2026-12-01"
 excerpt: "Laravel for Rust just launched, and SimpleStats supports it from day one. The official client crate tracks visitors, registrations, logins, payments and page views right inside your Rust app, server-side and without a cookie banner. Install it in three steps and see which channel brings your paying customers."
 tags:
   - Laravel
@@ -9,7 +9,7 @@ tags:
   - Server-Side Tracking
   - Integrations
   - Product Update
-published: false
+published: true
 author_id: 1
 ---
 
