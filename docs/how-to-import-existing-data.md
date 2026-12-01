@@ -331,7 +331,7 @@ In Fathom, create a new export with the following settings:
 |-------------------|-----------------------------------------------------------------------------------------------------------|
 | **Data Type**     | Pageviews                                                                                                 |
 | **Timezone**      | The timezone of your _SimpleStats_ team                                                                   |
-| **Date Grouping** | Daily or Hourly                                                                                           |
+| **Date Grouping** | Daily or Hourly _(Daily, if you use a [Fathom API key](#exact-visitors-with-a-fathom-api-key))_           |
 | **Dimensions**    | Page, Referrer, UTM Parameters<br/>_(optional: AI Source, Country, Region, City, Browser, Device Type, Operating System)_ |
 | **Metrics**       | Pageviews, Entries, Page Visitors                                                                         |
 
@@ -343,6 +343,34 @@ As a result, the following numbers match your Fathom dashboard per day (or per h
 
 - page views and viewers per page
 
-The export does not say on which page a visitor entered or how many pages one visitor viewed. A visitor who viewed several pages on one day is therefore imported once per page. For a site where many visitors view more than one page, the imported **visitors** (also per referrer and UTM parameter) and **entry pages** are higher than in Fathom. The time of day within a day, and with it the **bounce rate**, is an approximation.
+The export does not say on which page a visitor entered or how many pages one visitor viewed. A visitor who viewed several pages on one day is therefore imported once per page. For a site where many visitors view more than one page, the imported **visitors** (also per referrer and UTM parameter) and **entry pages** are higher than in Fathom, unless you add a [Fathom API key](#exact-visitors-with-a-fathom-api-key). The time of day within a day, and with it the **bounce rate**, is an approximation.
 
 The import creates visitors and page views, so it counts like a [visitor import](#importing-visitor-data) against your plan. Rolling back a Fathom import removes all of its visitors and page views.
+
+### Exact Visitors With a Fathom API Key
+
+The Fathom API knows what the export leaves out: on which page a visitor entered. If you fill in the two optional fields of the **Fathom Analytics** card, the import asks Fathom for the entries per day, entry page and source, and creates one visitor per entry. The export stays the source for everything else.
+
+| Field               | Value                                                                                                   |
+|---------------------|---------------------------------------------------------------------------------------------------------|
+| **Fathom Site ID**  | The ID of the site in Fathom, e.g. `ABCDEFGH`. It is the `data-site` value of your Fathom script.        |
+| **Fathom API Key**  | A key from **Settings → API** in Fathom. A read-only key is enough.                                      |
+
+The key is checked when you start the import, used for this one import and never stored. You can delete it in Fathom once the import has finished.
+
+With a key, these numbers match your Fathom dashboard per day as well:
+
+- visitors, also per referrer and UTM parameter
+- entry pages
+
+A few things to know:
+
+- **The export has to be grouped Daily.** An hourly export is rejected when a key is given.
+- **Create the export in your team's timezone**, as described above. Fathom is asked for the days of that timezone.
+- **Fathom limits the API calls per hour** (600 on the plan that is included). The import needs one call for about 900 combinations of day, entry page and source, which was about 200 calls for five years of a site with 150 visitors a day. An export that needs more than 550 calls is rejected before the first call. If the limit is reached during an import, because the key was also used elsewhere in that hour, the import stops before anything is imported and tells you how long to wait. Import a shorter date range in both cases.
+- **A day and the day after it can have at most 999 combinations of entry page and source together.** For a site with even traffic that is about 500 a day. The Fathom API returns 1,000 rows per answer, and a day can only be read together with the day after it. If two days do not fit, the import stops before anything is imported.
+
+Some data cannot be assigned and is left out:
+
+- **Entries without a row in the export.** Fathom can report an entry for a page the export has no row for on that day, mostly on the day the export was created. In our tests this was at most 0.05% of the visitors.
+- **Page views without a free visitor.** The export does not say which visitor viewed which further page. The import gives the views of a page to visitors of the same day who have not viewed that page yet. If every visitor of the day already has, the remaining views of that page are left out. This happens on sites where nearly all visitors view the same single page. In our tests it was below 1% of the page views.

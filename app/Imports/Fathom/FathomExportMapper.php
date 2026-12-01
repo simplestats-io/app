@@ -21,8 +21,10 @@ use Illuminate\Support\Str;
  * Fathom labels "visits" as Entries, but grouped by page it holds the page's visitors, the
  * same number as "uniques" (issue #414). A visitor of several pages therefore becomes one
  * visitor per page: page views and viewers per page match Fathom, visitors and entry pages
- * are too high. Visitor times are spread evenly over the bucket (day or hour), so hour of
- * day and bounce rate are approximations.
+ * are too high. With a Fathom API key the import passes the real entries per row instead
+ * (FathomEntries), and visitors and entry pages match Fathom as well. Visitor times are
+ * spread evenly over the bucket (day or hour), so hour of day and bounce rate are
+ * approximations.
  */
 class FathomExportMapper
 {
@@ -44,25 +46,30 @@ class FathomExportMapper
      * a bucket arrive in several parts (file not sorted by date).
      *
      * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<int, int>|null  $entries  the entries per row as the Fathom API reports them, instead of the "visits" of the export
      * @return array{visitors: list<array<string, string|null>>, views: list<array{visitor_hash: string, page: string, views: int}>}
      */
-    public function mapBucket(string $bucket, array $rows, string $seed): array
+    public function mapBucket(string $bucket, array $rows, string $seed, ?array $entries = null): array
     {
         $visitors = [];
         $rowVisitors = [];
+        $views = [];
 
         foreach ($rows as $rowIndex => $row) {
             $attributes = $this->visitorAttributes($row);
             $sourceKey = $this->sourceKey($row);
+            $visits = $entries === null ? $this->visits($row) : $entries[$rowIndex] ?? 0;
 
-            for ($i = 0; $i < $this->visits($row); $i++) {
+            for ($i = 0; $i < $visits; $i++) {
                 $hash = hash('xxh128', "{$seed}|{$bucket}|{$rowIndex}|{$i}");
                 $visitors[$hash] = ['source' => $sourceKey, 'attributes' => $attributes];
                 $rowVisitors[$rowIndex][] = $hash;
+
+                // every visitor has opened the entry page before any row borrows a viewer,
+                // otherwise a row could borrow a visitor who entered on that same page
+                $views[$hash][(string) $row['pathname']] = 1;
             }
         }
-
-        $views = [];
 
         foreach ($rows as $rowIndex => $row) {
             $page = (string) $row['pathname'];
@@ -70,16 +77,15 @@ class FathomExportMapper
             $uniques = max($this->int($row, 'uniques', count($viewers)), count($viewers));
             $pageviews = max($this->int($row, 'pageviews'), $uniques);
 
-            $viewers = [...$viewers, ...$this->borrowViewers($visitors, $views, $page, $this->sourceKey($row), $uniques - count($viewers))];
+            foreach ($this->borrowViewers($visitors, $views, $page, $this->sourceKey($row), $uniques - count($viewers)) as $hash) {
+                $views[$hash][$page] = 1;
+                $viewers[] = $hash;
+            }
 
             if ($viewers === []) {
                 $this->skippedViews += $pageviews;
 
                 continue;
-            }
-
-            foreach ($viewers as $hash) {
-                $views[$hash][$page] = ($views[$hash][$page] ?? 0) + 1;
             }
 
             for ($extra = 0; $extra < $pageviews - count($viewers); $extra++) {

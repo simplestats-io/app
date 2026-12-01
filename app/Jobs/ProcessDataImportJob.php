@@ -6,6 +6,8 @@ use App\Contracts\StatsImporter;
 use App\Contracts\StreamsImportFile;
 use App\Exceptions\ImportCanceledException;
 use App\Helpers\AppHelper;
+use App\Imports\Fathom\FathomApi;
+use App\Imports\Fathom\FathomImport;
 use App\Mail\DataImportCanceled;
 use App\Mail\DataImportCompleted;
 use App\Mail\DataImportError;
@@ -13,6 +15,7 @@ use App\Mail\DataImportFailed;
 use App\Models\DataImport;
 use App\Services\StatsAggregationsService;
 use App\Services\StatsService;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Context;
@@ -21,9 +24,14 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Junges\TrackableJobs\TrackableJob;
 use Maatwebsite\Excel\Facades\Excel;
+use SensitiveParameter;
 use Throwable;
 
-class ProcessDataImportJob extends TrackableJob implements ShouldQueue
+/**
+ * Encrypted in the queue, because a Fathom import can carry the user's Fathom API key. The
+ * key lives only in this job: it is never written to the data import, the tracked job or a log.
+ */
+class ProcessDataImportJob extends TrackableJob implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
@@ -32,8 +40,12 @@ class ProcessDataImportJob extends TrackableJob implements ShouldQueue
 
     public int $timeout = 3600;
 
-    public function __construct(public DataImport $dataImport, public string $filepath)
-    {
+    public function __construct(
+        public DataImport $dataImport,
+        public string $filepath,
+        #[SensitiveParameter] public ?string $fathomApiKey = null,
+        public ?string $fathomSiteId = null,
+    ) {
         $this->onQueue('low');
 
         parent::__construct();
@@ -68,6 +80,10 @@ class ProcessDataImportJob extends TrackableJob implements ShouldQueue
         config()->set('queue.failed.driver');
 
         $importer = $this->dataImport->type->getImporter($this->dataImport);
+
+        if ($importer instanceof FathomImport && $this->fathomApiKey && $this->fathomSiteId) {
+            $importer->useApi(new FathomApi($this->fathomApiKey, $this->fathomSiteId));
+        }
 
         try {
             $importer instanceof StreamsImportFile

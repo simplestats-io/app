@@ -28,6 +28,7 @@ class Handler extends ExceptionHandler
         'current_password',
         'password',
         'password_confirmation',
+        'fathom_api_key',
     ];
 
     /**
