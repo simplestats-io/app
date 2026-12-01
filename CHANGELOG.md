@@ -2,6 +2,14 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.16.1 - 2026-12-01
+
+### Fixed
+
+- Registrations, payments and custom events sent with an empty (null) `visitor_hash` are tracked again instead of failing in the queue.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.16.0...v7.16.1
+
 ## v7.16.0 - 2026-12-01
 
 ### Security
