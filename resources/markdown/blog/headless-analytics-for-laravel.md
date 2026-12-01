@@ -5,8 +5,9 @@ date: "2026-05-20"
 excerpt: "Until now, the SimpleStats Laravel client relied on the session cookie to remember which visitor a registration, login or payment belongs to. That works for classic Blade, Inertia and Livewire apps, but it falls apart the moment your frontend lives on a separate domain or your API is fully stateless. With the new cache-based tracking storage, the client now covers headless SPAs, mobile apps and JWT/Sanctum API setups."
 tags:
   - Laravel
-  - Analytics
   - Headless
+  - Server-Side Tracking
+  - Integrations
 published: true
 author_id: 1
 ---

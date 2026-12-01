@@ -6,7 +6,6 @@ use App\Services\BlogService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
-use JCFrane\MdBlog\Facades\MdBlog;
 
 class BlogIndexDataProvider extends AbstractDataProvider
 {
@@ -19,14 +18,24 @@ class BlogIndexDataProvider extends AbstractDataProvider
 
     public function toArray(): array
     {
-        $allPosts = MdBlog::latest();
+        $tag = $this->request->query('tag');
+        $tag = is_string($tag) && $tag !== '' ? $tag : null;
+        $allPosts = $this->blogService->publishedPosts($tag);
+
+        abort_if($tag !== null && $allPosts->isEmpty(), 404);
 
         $page = $this->request->integer('page', 1);
         $paginatedPosts = $allPosts->forPage($page, self::PER_PAGE)->values();
         $postCards = $this->blogService->toPostCards($paginatedPosts);
 
         return [
-            'posts' => $this->buildPaginator($postCards, $allPosts->count(), $page),
+            'posts' => $this->buildPaginator($postCards, $allPosts->count(), $page)->appends(array_filter(['tag' => $tag])),
+            // A post links all of its tags, also those too rare or too common for the bar.
+            'tags' => $this->blogService->filterableTags()->when(
+                $tag !== null,
+                fn (Collection $tags): Collection => $tags->contains($tag) ? $tags : $tags->push($tag),
+            ),
+            'activeTag' => $tag,
         ];
     }
 

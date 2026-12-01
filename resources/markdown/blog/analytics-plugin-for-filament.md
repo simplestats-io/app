@@ -6,7 +6,7 @@ excerpt: "If you're already using Filament to manage your Laravel app, switching
 tags:
   - Laravel
   - Filament
-  - Analytics
+  - Integrations
   - Dashboard
 published: true
 author_id: 1

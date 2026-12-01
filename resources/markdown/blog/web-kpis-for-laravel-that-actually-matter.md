@@ -5,8 +5,8 @@ date: "2026-03-08"
 excerpt: "Most analytics dashboards greet you with the same trio: page views, bounce rate, session duration. They look impressive in screenshots. They fill reports with big numbers. But here's the uncomfortable truth: they rarely help you make better business decisions."
 tags:
   - Laravel
-  - Analytics
   - KPI
+  - SaaS Metrics
 published: true
 author_id: 1
 ---

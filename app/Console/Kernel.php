@@ -67,6 +67,12 @@ class Kernel extends ConsoleKernel
                 $schedule->command('app:purge-pending-deleted-users')->daily()->at('03:50');
                 $schedule->command('app:send-lifecycle-mails')->dailyAt('09:00')->withoutOverlapping();
                 $schedule->command('app:send-scheduled-announcements')->everyMinute()->withoutOverlapping();
+
+                // Blog posts dated in the future go live at midnight without a deploy:
+                // highlight their code, add them to the sitemap and render their OG image.
+                $schedule->command('blog:warm-cache --missing')->dailyAt('00:05');
+                $schedule->command('app:generate-sitemap')->dailyAt('00:10');
+                $schedule->command('blog:generate-og-images')->dailyAt('00:15')->withoutOverlapping();
             }
 
             // WEEKLY

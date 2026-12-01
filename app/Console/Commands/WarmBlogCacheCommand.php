@@ -26,6 +26,7 @@ class WarmBlogCacheCommand extends Command
     public function handle(BlogService $blogService): int
     {
         $slugs = collect($this->argument('slugs'));
+        // Scheduled posts too, so a deployed post is highlighted before its release day.
         $posts = MdBlog::latest();
 
         $unknown = $slugs->diff($posts->pluck('slug'));

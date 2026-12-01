@@ -4,10 +4,10 @@ slug: "ask-your-laravel-analytics-anything-ai-assistant-and-mcp-server"
 date: "2026-07-08"
 excerpt: "Which referrer brought the most revenue last month? How did MRR develop this year? Instead of clicking through filters, you can now simply ask. SimpleStats ships an AI assistant right in your dashboard, plus a hosted MCP server that brings your analytics into Claude Code, Cursor, and Claude Desktop."
 tags:
+  - Laravel
   - AI
   - MCP
-  - Laravel
-  - Analytics
+  - API
 published: true
 author_id: 1
 ---

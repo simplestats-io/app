@@ -2,6 +2,7 @@
 
 use App\Services\BlogService;
 use App\Services\CodeHighlightService;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\File;
 use JCFrane\MdBlog\Facades\MdBlog;
 
@@ -26,11 +27,11 @@ afterEach(function (): void {
     File::deleteDirectory($this->blogPath);
 });
 
-function createWarmablePost(string $path, string $slug, string $content = 'Some content.'): void
+function createWarmablePost(string $path, string $slug, string $content = 'Some content.', string $date = '2026-03-01'): void
 {
     file_put_contents(
         "{$path}/{$slug}.md",
-        "---\ntitle: \"{$slug}\"\nslug: \"{$slug}\"\ndate: \"2026-03-01\"\npublished: true\n---\n\n{$content}\n"
+        "---\ntitle: \"{$slug}\"\nslug: \"{$slug}\"\ndate: \"{$date}\"\npublished: true\n---\n\n{$content}\n"
     );
 }
 
@@ -102,4 +103,13 @@ test('a content change makes the cache entry cold', function (): void {
     createWarmablePost($this->blogPath, 'post-a', 'Updated content.');
 
     expect(resolve(BlogService::class)->hasWarmHighlightCache(MdBlog::find('post-a')))->toBeFalse();
+});
+
+test('warms a scheduled post so it is highlighted on its release day', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00:00'));
+    createWarmablePost($this->blogPath, 'scheduled-post', date: '2026-12-10');
+
+    $this->artisan('blog:warm-cache', ['slugs' => ['scheduled-post']])
+        ->expectsOutputToContain('Warmed cache for 1 blog posts.')
+        ->assertSuccessful();
 });

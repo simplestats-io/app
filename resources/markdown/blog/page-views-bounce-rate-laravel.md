@@ -5,8 +5,8 @@ date: "2026-11-16"
 excerpt: "SimpleStats now counts the pages your visitors open. See page views, views per visitor, bounce rate and your top pages, broken down by channel, campaign and entry page. Server-side, free on every plan, and with an importer for your Fathom Analytics history."
 tags:
   - Laravel
-  - Analytics
   - Page Views
+  - Server-Side Tracking
   - Product Update
 published: true
 author_id: 1
