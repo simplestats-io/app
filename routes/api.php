@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\StatsCustomEventController;
 use App\Http\Controllers\Api\StatsCustomPropertyController;
+use App\Http\Controllers\Api\StatsHitController;
 use App\Http\Controllers\Api\StatsLoginController;
 use App\Http\Controllers\Api\StatsPaymentController;
 use App\Http\Controllers\Api\StatsReadController;
@@ -24,6 +25,11 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function (): void {
         // Own rate limit bucket: without a bundling queue worker the client sends one
         // request per view, which must never crowd out payments or registrations.
         Route::apiResource('stats-views', StatsViewController::class)->only(['store'])
+            ->withoutMiddleware(ThrottleRequests::class.':api')
+            ->middleware(ThrottleRequests::class.':page-views');
+
+        // One request per page view as well, so it shares the page view bucket.
+        Route::apiResource('stats-hit', StatsHitController::class)->only(['store'])
             ->withoutMiddleware(ThrottleRequests::class.':api')
             ->middleware(ThrottleRequests::class.':page-views');
     });

@@ -45,4 +45,6 @@ Then add the same script as for a marketing site (`SIMPLESTATS_BEACON_ENABLED=tr
 - [Framer](./framer.md)
 - [WordPress](./wordpress.md)
 
+A static site without Laravel, served by Cloudflare Workers, can be tracked server-side by a Worker that calls the Ingest API, see [Static Sites on Cloudflare Workers](./cloudflare-workers.md).
+
 Pages served from a static cache in front of Laravel (Statamic full measure, nginx, Varnish, Cloudflare) are covered in [Static Caching & CDNs](./static-caching.md).
