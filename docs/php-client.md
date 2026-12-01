@@ -42,6 +42,22 @@ $client = new SimplestatsClient([
     'timeout'     => 5,                      // seconds, default 5
     'max_retries' => 3,                      // default 3
     'enabled'     => true,                   // set false to disable tracking
+    'bot_detection_cache' => null,           // optional, a DeviceDetector\Cache\CacheInterface (default: file cache in the temp dir)
+]);
+```
+
+### Bot Filtering
+
+`trackVisitor()` does not send visitors whose user agent belongs to a bot, crawler, headless browser or HTTP library (e.g. curl), and returns an empty array for them, just like when tracking is disabled. The check uses [matomo/device-detector](https://github.com/matomo-org/device-detector) with the same rules as the SimpleStats backend. A visitor without a user agent is sent, and if the detection fails for any reason, the visitor is sent as well.
+
+By default the parsed rules are kept as small PHP files in a private directory of the system temp dir (one directory per detector version, readable only by the PHP user), so they are not parsed again in every request, and OPcache keeps them in memory. If that directory cannot be used, the rules are parsed per request and tracking keeps working. To use your own cache instead, e.g. a PSR-16 cache through device-detector's bridge:
+
+```php
+use DeviceDetector\Cache\PSR16Bridge;
+
+$client = new SimplestatsClient([
+    'api_token' => 'your-api-token',
+    'bot_detection_cache' => new PSR16Bridge($yourPsr16Cache),
 ]);
 ```
 

@@ -12116,7 +12116,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/simplestats-io/laravel-client",
-                "reference": "d5f5c87b3957dee189940eabe43fcf82cfe4222d"
+                "reference": "3f8ce66a9b31377c0c167c9b02cc832d6e270a0a"
             },
             "require": {
                 "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
@@ -12224,10 +12224,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/simplestats-io/php-client",
-                "reference": "c5ed65ccec01bf825803eacde584a00802d19def"
+                "reference": "72d63a9d86b3b24434e56d73bae50b9c1eed1821"
             },
             "require": {
                 "guzzlehttp/guzzle": "^7.5",
+                "matomo/device-detector": "^6.5",
                 "php": "^8.2"
             },
             "require-dev": {
