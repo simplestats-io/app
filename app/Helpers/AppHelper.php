@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
+use SimpleStatsIo\PhpClient\Rules\VisitorHash;
 
 class AppHelper
 {
@@ -116,16 +117,11 @@ class AppHelper
     }
 
     /**
-     * A unique hash that identifies a visit on a given day.
-     *
-     * Must stay identical to SimpleStatsIo\LaravelClient\SimplestatsClient::createVisitorHash
-     * so v2 clients (server-side fallback) and v3+ clients (payload) produce the same hash.
+     * The server-side fallback for clients that send no hash. The shared rule keeps it
+     * identical to the hash the clients send.
      */
     public static function createVisitorHash(?string $time, ?string $ip, ?string $userAgent): string
     {
-        $time = CarbonImmutable::parse($time);
-        $visitorHash = hash('sha256', $ip.$userAgent.$time->format('Y-m-d').config('app.key'));
-
-        return substr($visitorHash, 0, 32);
+        return VisitorHash::make($ip, $userAgent, CarbonImmutable::parse($time)->format('Y-m-d'), (string) config('app.key'));
     }
 }

@@ -15,6 +15,7 @@ use DeviceDetector\Parser\Device\AbstractDeviceParser;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
+use SimpleStatsIo\PhpClient\Rules\Host;
 
 trait HasStatsTracking
 {
@@ -211,39 +212,13 @@ trait HasStatsTracking
     }
 
     /**
-     * Whether the given source/referer value points at the project's own domain.
-     * Both sides are reduced to a bare host and compared exactly, so a subdomain
-     * (asdf.my-app.com) stays a legitimate referer and is kept.
+     * Whether the given source/referer value points at the project's own domain. A
+     * subdomain (asdf.my-app.com) stays a legitimate referer and is kept.
      */
     protected function isOwnProjectDomain(?string $value): bool
     {
-        if ($host = $this->normalizeHost($value)) {
-            // An empty own host can never equal the (non-empty) value host, so the
-            // exact comparison also covers the "no project domain" case.
-            return $host === $this->normalizeHost($this->resolveProjectDomain());
-        }
-
-        return false;
-    }
-
-    /**
-     * Reduce a url/host/source value to its bare, lowercased host without a leading
-     * "www.". Returns an empty string when no host can be derived.
-     *
-     * Kept in sync with the client-side CheckTracking::extractHost() (laravel-client)
-     * and TrackingData::extractHost() (php-client); update all three together.
-     */
-    protected function normalizeHost(?string $value): string
-    {
-        if (empty($value)) {
-            return '';
-        }
-
-        $host = parse_url($value, PHP_URL_HOST)
-            ?? parse_url('https://'.$value, PHP_URL_HOST)
-            ?? '';
-
-        return (string) str($host)->lower()->replaceStart('www.', '');
+        // Checked first because resolving the project domain may need a query.
+        return Host::extract($value) !== '' && Host::isOwn($value, [$this->resolveProjectDomain()]);
     }
 
     /**

@@ -39,6 +39,7 @@
         "openspout/openspout": ">=4.23 <4.29",
         "sentry/sentry-laravel": "^4.7",
         "simplestats-io/laravel-client": "dev-main",
+        "simplestats-io/php-client": "dev-main",
         "spatie/browsershot": "^5.2",
         "spatie/laravel-backup": "^9.0",
         "spatie/laravel-deleted-models": "^1.1",
@@ -145,6 +146,13 @@
         "simplestats-io/laravel-client": {
             "type": "path",
             "url": "packages/simplestats-io/laravel-client",
+            "options": {
+                "symlink": true
+            }
+        },
+        "simplestats-io/php-client": {
+            "type": "path",
+            "url": "packages/simplestats-io/php-client",
             "options": {
                 "symlink": true
             }

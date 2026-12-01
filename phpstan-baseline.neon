@@ -481,12 +481,6 @@ parameters:
 			path: app/Helpers/CacheHelper.php
 
 		-
-			message: '#^Method App\\Helpers\\FileHelper\:\:getFileExtensions4NonWebExecutables\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Helpers/FileHelper.php
-
-		-
 			message: '#^Method App\\Helpers\\ImportHelper\:\:getImportFields\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1

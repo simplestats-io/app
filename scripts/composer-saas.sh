@@ -18,8 +18,8 @@ if [[ ! -f auth.json ]]; then
     exit 1
 fi
 
-if [[ ! -d packages/simplestats-io/laravel-client || ! -d packages/simplestats-io/filament-plugin ]]; then
-    printf 'packages/simplestats-io/{laravel-client,filament-plugin} are missing (path repositories of composer.saas.json).\n' >&2
+if [[ ! -d packages/simplestats-io/laravel-client || ! -d packages/simplestats-io/php-client || ! -d packages/simplestats-io/filament-plugin ]]; then
+    printf 'packages/simplestats-io/{laravel-client,php-client,filament-plugin} are missing (path repositories of composer.saas.json).\n' >&2
     exit 1
 fi
 

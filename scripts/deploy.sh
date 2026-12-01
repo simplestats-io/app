@@ -24,7 +24,7 @@
 #     shared/
 #       .env
 #       storage/
-#       packages/
+#       packages/simplestats-io/{laravel-client,php-client}  (git checkouts, pulled on every deploy)
 #       frankenphp    (optional, Octane binary, linked into every release)
 #
 # Required Forge variables: FORGE_SITE_BRANCH, FORGE_PHP, FORGE_COMPOSER
@@ -65,18 +65,23 @@ RELEASE_NAME=$(date +%s--%Y_%m_%d--%H_%M_%S)
 RELEASES_DIRECTORY="$BASE_DIR/releases"
 DEPLOYMENT_DIRECTORY="$RELEASES_DIRECTORY/$RELEASE_NAME"
 
-# --- Pull client package -----------------------------------------------------
+# --- Pull client packages ----------------------------------------------------
 
-cd "$BASE_DIR/shared/packages/simplestats-io/laravel-client"
-PACKAGE_SHA_BEFORE=$(git rev-parse HEAD)
-git pull
-PACKAGE_SHA_AFTER=$(git rev-parse HEAD)
+# Path repositories of composer.saas.json: each one needs a checkout in shared/packages.
+for PACKAGE in laravel-client php-client; do
+  PACKAGE_DIR="$BASE_DIR/shared/packages/simplestats-io/$PACKAGE"
+  [ -d "$PACKAGE_DIR/.git" ] || { printf '\nError: %s is missing, clone git@github.com:simplestats-io/%s.git there first.\n' "$PACKAGE_DIR" "$PACKAGE"; exit 1; }
+  cd "$PACKAGE_DIR"
+  PACKAGE_SHA_BEFORE=$(git rev-parse HEAD)
+  git pull
+  PACKAGE_SHA_AFTER=$(git rev-parse HEAD)
 
-if [ "$PACKAGE_SHA_BEFORE" != "$PACKAGE_SHA_AFTER" ]; then
-  printf '\nℹ️ Package updated (%s -> %s): auto-enabling FPM reload to refresh opcache for symlinked path\n' \
-    "${PACKAGE_SHA_BEFORE:0:7}" "${PACKAGE_SHA_AFTER:0:7}"
-  RESTART_FPM=true
-fi
+  if [ "$PACKAGE_SHA_BEFORE" != "$PACKAGE_SHA_AFTER" ]; then
+    printf '\nℹ️ Package %s updated (%s -> %s): auto-enabling FPM reload to refresh opcache for symlinked path\n' \
+      "$PACKAGE" "${PACKAGE_SHA_BEFORE:0:7}" "${PACKAGE_SHA_AFTER:0:7}"
+    RESTART_FPM=true
+  fi
+done
 
 # --- Clone release ------------------------------------------------------------
 

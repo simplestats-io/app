@@ -91,6 +91,13 @@ test('later hits of the same visitor add page views but keep the first visit', f
         ->and(hitPageViews($this->project))->toBe(['/blog/hello' => 1, '/pricing' => 2]);
 });
 
+test('a referer without a scheme is recorded and an empty-like campaign value is ignored', function (): void {
+    $this->postJson('/api/v1/stats-hit', hitPayload(['url' => 'https://example.com/?utm_source=0&ref=partner'], ['referer' => 'news.ycombinator.com/item']), apiHeaders($this->token))
+        ->assertOk();
+
+    expect(hitVisitors($this->project))->toBe([['source' => 'partner', 'referer' => 'news.ycombinator.com', 'entry' => '/']]);
+});
+
 test('a referer of the site itself is not recorded', function (): void {
     $this->postJson('/api/v1/stats-hit', hitPayload(['url' => 'https://example.com/'], ['referer' => 'https://www.example.com/about']), apiHeaders($this->token))
         ->assertOk();

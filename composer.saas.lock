@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "36b71b2b3c3c569ae4fbc691d8b7ad9a",
+    "content-hash": "a7779a45c201ded3f09f56c469a2668c",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -12116,7 +12116,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/simplestats-io/laravel-client",
-                "reference": "1e0d48d508a1060e64b076559546df1907a40642"
+                "reference": "d5f5c87b3957dee189940eabe43fcf82cfe4222d"
             },
             "require": {
                 "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
@@ -12125,6 +12125,7 @@
                 "illuminate/support": "^11.0 || ^12.0 || ^13.0",
                 "matomo/device-detector": "^6.0",
                 "php": "^8.2",
+                "simplestats-io/php-client": "^1.1",
                 "spatie/laravel-package-tools": "^1.16"
             },
             "require-dev": {
@@ -12211,6 +12212,70 @@
                 "server-side-tracking",
                 "simplestats-client",
                 "simplestats-io"
+            ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "simplestats-io/php-client",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/simplestats-io/php-client",
+                "reference": "c5ed65ccec01bf825803eacde584a00802d19def"
+            },
+            "require": {
+                "guzzlehttp/guzzle": "^7.5",
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "pestphp/pest": "^3.7",
+                "phpstan/phpstan": "^2.1"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "SimpleStatsIo\\PhpClient\\": "src"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "SimpleStatsIo\\PhpClient\\Tests\\": "tests"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "vendor/bin/pest"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Zacharias Creutznacher",
+                    "email": "zacharias.creutznacher@gmail.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Plain PHP client for SimpleStats analytics. Track visitors, registrations, and payments. Discover which channels actually drive revenue, not just traffic. Server-side, GDPR compliant.",
+            "homepage": "https://github.com/simplestats-io/php-client",
+            "keywords": [
+                "analytics",
+                "gdpr",
+                "marketing-attribution",
+                "php",
+                "revenue-attribution",
+                "server-side-tracking",
+                "simplestats-io",
+                "tracking"
             ],
             "transport-options": {
                 "symlink": true,
@@ -22077,7 +22142,8 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
-        "simplestats-io/laravel-client": 20
+        "simplestats-io/laravel-client": 20,
+        "simplestats-io/php-client": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,
