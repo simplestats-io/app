@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\User as UserModel;
+use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Session;
 use JoelButcher\Socialstream\Providers;
 use Laravel\Fortify\Features as FortifyFeatures;
@@ -168,6 +171,30 @@ test('existing users can log in using a connected socialite provider', function 
 
     $this->assertAuthenticatedAs($existingUser);
     $response->assertRedirect(route('dashboard', absolute: false));
+});
+
+test('a login the provider rejects shows the expired message instead of an error page', function (): void {
+    $socialiteProvider = Providers::github();
+
+    if (! Providers::enabled($socialiteProvider)) {
+        $this->markTestSkipped("Login support with the $socialiteProvider provider is not enabled.");
+    }
+
+    $provider = Mockery::mock('Laravel\\Socialite\\Two\\'.$socialiteProvider.'Provider');
+    $provider->shouldReceive('user')->once()->andThrow(new ClientException(
+        'Bad credentials',
+        new Request('GET', 'https://api.github.com/user'),
+        new Response(401),
+    ));
+
+    Socialite::shouldReceive('driver')->once()->with($socialiteProvider)->andReturn($provider);
+
+    Session::put('socialstream.previous_url', route('login'));
+
+    $response = $this->from(route('login'))->get("/oauth/$socialiteProvider/callback");
+
+    $this->assertGuest();
+    $response->assertRedirect(route('login'))->assertSessionHasErrors('socialite');
 });
 
 test('unknown providers return 404', function (string $uri): void {
