@@ -2,6 +2,14 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.19.0 - 2026-12-01
+
+### Added
+
+- **Laravel for Rust:** SimpleStats now has an official client for [Laravel for Rust](https://laravel.com/rust) apps, the crate [`simplestats-laravel-rust-client`](https://crates.io/crates/simplestats-laravel-rust-client) ([GitHub](https://github.com/simplestats-io/laravel-rust-client)). It tracks visitors, registrations, logins, payments, page views and custom events into the same dashboard as the PHP client. New docs page `docs/laravel-rust.md` and a landing page `/laravel-rust-analytics` (SaaS only).
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.18.1...v7.19.0
+
 ## v7.18.1 - 2026-12-01
 
 ### Fixed
