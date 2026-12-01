@@ -6,7 +6,7 @@ excerpt: "If your site runs on Statamic, you probably live inside the Control Pa
 tags:
   - Laravel
   - Statamic
-  - Analytics
+  - Integrations
   - Dashboard
 published: true
 author_id: 1

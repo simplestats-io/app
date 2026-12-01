@@ -3,11 +3,13 @@ import { Head, Link } from '@inertiajs/vue3';
 import Header from "@/Pages/Home/Partials/Header.vue";
 import Footer from "@/Components/Footer.vue";
 import Gradient from "@/Pages/Home/Partials/Gradient.vue";
+import BlogPostCard from "@/Components/Blog/BlogPostCard.vue";
 import ArrowLeftIcon from "bootstrap-icons/icons/arrow-left.svg?component";
 
 defineProps({
     post: Object,
     htmlContent: String,
+    relatedPosts: Array,
 });
 
 function formatDate(dateString) {
@@ -34,13 +36,14 @@ function formatDate(dateString) {
             </Link>
 
             <div class="flex flex-wrap gap-2 mb-4">
-                <span
+                <Link
                     v-for="tag in post.tags"
                     :key="tag"
-                    class="inline-flex items-center rounded-full bg-indigo-50 dark:bg-indigo-900/30 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:text-indigo-300"
+                    :href="route('blog.index', { tag })"
+                    class="inline-flex items-center rounded-full bg-indigo-50 dark:bg-indigo-900/30 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
                 >
                     {{ tag }}
-                </span>
+                </Link>
             </div>
 
             <h1 class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-4xl">
@@ -65,6 +68,13 @@ function formatDate(dateString) {
                 v-html="htmlContent"
             />
         </div>
+
+        <section v-if="relatedPosts.length" class="max-w-7xl mx-auto px-6 pb-16">
+            <h2 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Related posts</h2>
+            <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                <BlogPostCard v-for="related in relatedPosts" :key="related.slug" :post="related" />
+            </div>
+        </section>
     </article>
 
     <Footer />

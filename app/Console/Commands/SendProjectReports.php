@@ -3,9 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Enums\UserNotificationFrequency;
+use App\Jobs\SendProjectReport;
 use App\Models\Project;
 use App\Models\UserNotification;
-use App\Notifications\ProjectReportNotification;
 use Illuminate\Console\Command;
 
 class SendProjectReports extends Command
@@ -35,18 +35,12 @@ class SendProjectReports extends Command
 
         Project::withWhereHas('userReportNotifications.user')
             ->when($this->argument('project'), fn ($query, $project) => $query->where('id', $project))
-            ->with(['team:id,name,timezone,currency', 'userReportNotifications.notifiable'])
+            ->with('team:id,timezone')
             ->each(function ($project) use ($stickyNow, $force): void {
                 $project->userReportNotifications->each(function (UserNotification $userNotification) use ($stickyNow, $project, $force): void {
-                    $lastSent = $userNotification->sent_at;
                     $tzNow = $stickyNow->copy()->setTimezone($project->team->timezone ?? config('app.timezone'));
 
-                    $alreadySent = ! $force && match ($userNotification->frequency) {
-                        UserNotificationFrequency::DAILY => $lastSent?->isSameDay($tzNow),
-                        UserNotificationFrequency::WEEKLY => $lastSent?->isSameWeek($tzNow),
-                        UserNotificationFrequency::MONTHLY => $lastSent?->format('Y-m') === $tzNow->format('Y-m'),
-                        default => false,
-                    };
+                    $alreadySent = ! $force && $userNotification->reportSentInPeriodOf($tzNow);
 
                     $shouldSend = ! $alreadySent && match ($userNotification->frequency) {
                         UserNotificationFrequency::DAILY => true,
@@ -57,9 +51,7 @@ class SendProjectReports extends Command
 
                     // If the user has not set any tracking settings, we skip sending the notification
                     if ($shouldSend && array_filter($userNotification->settings['tracking'] ?? [])) {
-                        $userNotification->user->notify(
-                            new ProjectReportNotification($userNotification, $tzNow->copy(), $project->team)
-                        );
+                        dispatch(new SendProjectReport($userNotification->id, $tzNow, force: $force));
                     }
                 });
             });

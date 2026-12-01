@@ -89,6 +89,7 @@ export default defineConfig({
                     {text: 'Webflow', link: '/webflow'},
                     {text: 'Framer', link: '/framer'},
                     {text: 'WordPress', link: '/wordpress'},
+                    {text: 'Cloudflare Workers', link: '/cloudflare-workers'},
                 ]
             },
             {

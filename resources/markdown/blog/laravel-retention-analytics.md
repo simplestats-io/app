@@ -5,9 +5,9 @@ date: "2026-07-03"
 excerpt: "1,000 signups sounds like a great month, until you realize 900 of them never came back. Retention is the metric that separates a growing business from a leaking bucket, and knowing which channel brings the users who stick around changes how you spend every marketing euro."
 tags:
   - Laravel
-  - Analytics
   - Retention
-  - Cohorts
+  - SaaS Metrics
+  - Attribution
 published: true
 author_id: 1
 ---

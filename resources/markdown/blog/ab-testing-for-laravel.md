@@ -6,7 +6,7 @@ excerpt: "You A/B test your landing page, but your analytics only tells you whic
 tags:
   - Laravel
   - A/B Testing
-  - Analytics
+  - Attribution
   - Properties
 published: true
 author_id: 1

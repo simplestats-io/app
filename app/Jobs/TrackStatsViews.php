@@ -23,6 +23,7 @@ class TrackStatsViews extends BaseStatsTrack
             batchId: $this->input['batch_id'],
             items: $this->input['items'],
             mode: $this->input['mode'] ?? null,
+            retryUnmatched: $this->input['retry_unmatched'] ?? true,
         );
     }
 }

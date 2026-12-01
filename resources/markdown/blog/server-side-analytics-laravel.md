@@ -5,8 +5,8 @@ date: "2026-03-09"
 excerpt: "I've been building Laravel apps for years. Like most developers, I added Google Analytics, later switched to Plausible, and assumed I had decent insight into what was happening with my products. Then I started comparing server logs to my analytics dashboard. The numbers didn't match. Not even close."
 tags:
   - Laravel
-  - Analytics
   - Server-Side Tracking
+  - Privacy
 published: true
 author_id: 1
 ---

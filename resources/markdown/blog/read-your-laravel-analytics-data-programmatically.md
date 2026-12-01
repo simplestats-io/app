@@ -4,9 +4,9 @@ slug: "read-your-laravel-analytics-data-programmatically"
 date: "2026-03-12"
 excerpt: "Dashboards are great for a quick glance at your numbers. But sometimes you need more. Maybe you want to pipe your analytics into a Slack channel every Monday morning. Maybe you're building a custom reporting dashboard for your team. Or maybe you want your CI pipeline to check whether a deploy tanked your conversion rate - that's why we built the Query API!"
 tags:
-  - API
   - Laravel
-  - Analytics
+  - API
+  - Integrations
 published: true
 author_id: 1
 ---

@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 
@@ -20,7 +20,7 @@ test('reset password link can be requested', function (): void {
         'email' => $user->email,
     ]);
 
-    Notification::assertSentTo($user, ResetPassword::class);
+    Notification::assertSentTo($user, ResetPasswordNotification::class);
 })->skip(fn (): bool => ! Features::enabled(Features::resetPasswords()), 'Password updates are not enabled.');
 
 test('reset password screen can be rendered', function (): void {
@@ -32,7 +32,7 @@ test('reset password screen can be rendered', function (): void {
         'email' => $user->email,
     ]);
 
-    Notification::assertSentTo($user, ResetPassword::class, function (object $notification): true {
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function (object $notification): true {
         $response = $this->get('/reset-password/'.$notification->token);
 
         $response->assertStatus(200);
@@ -50,7 +50,7 @@ test('password can be reset with valid token', function (): void {
         'email' => $user->email,
     ]);
 
-    Notification::assertSentTo($user, ResetPassword::class, function (object $notification) use ($user): true {
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function (object $notification) use ($user): true {
         $response = $this->post('/reset-password', [
             'token' => $notification->token,
             'email' => $user->email,

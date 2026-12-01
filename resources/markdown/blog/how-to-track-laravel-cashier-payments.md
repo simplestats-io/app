@@ -5,9 +5,9 @@ date: "2026-04-10"
 excerpt: "One of the most common questions we get is how to integrate SimpleStats with Laravel Cashier. The good news: SimpleStats is payment-provider agnostic. Whether you use Stripe, Paddle, or Lemon Squeezy, the pattern is always the same. Implement a contract on your payment model, point to it in your config, and you're done."
 tags:
   - Laravel
+  - Payments
   - Stripe
   - Paddle
-  - Payments
 published: true
 author_id: 1
 ---

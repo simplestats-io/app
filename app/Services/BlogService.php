@@ -14,9 +14,108 @@ readonly class BlogService
         private CodeHighlightService $highlightService,
     ) {}
 
+    /**
+     * Newest first. Posts dated after today stay hidden until their day, so several
+     * posts can be written and deployed at once and still go live one after another.
+     *
+     * No `Post` generic on purpose: the package is saas-only, and callers outside this
+     * (analysis-excluded) file would otherwise fail Larastan on the self-hosted build.
+     */
+    public function publishedPosts(?string $tag = null): Collection
+    {
+        return MdBlog::latest()
+            ->reject(fn (Post $post): bool => $this->isScheduled($post))
+            ->filter(fn (Post $post): bool => $tag === null || in_array($tag, $post->tags, true))
+            ->values();
+    }
+
+    /**
+     * Compared by calendar day in UTC: md-blog parses the date in whatever timezone is
+     * active (a logged-in visitor switches it to their team's) and caches the result,
+     * so comparing instants would let that visitor's timezone decide the release.
+     * Posts go live at 00:00 UTC, right before the scheduled cache warming at 00:05.
+     */
+    private function isScheduled(Post $post): bool
+    {
+        return $post->date->toDateString() > now('UTC')->toDateString();
+    }
+
+    /**
+     * @return array{post: array, htmlContent: string, relatedPosts: Collection}|null
+     */
+    public function postPage(string $slug): ?array
+    {
+        $post = MdBlog::find($slug);
+
+        // Locally a scheduled post stays reachable by its link for proofreading.
+        if ($post === null || ($this->isScheduled($post) && ! app()->isLocal())) {
+            return null;
+        }
+
+        $authorId = $post->meta['author_id'] ?? null;
+
+        return [
+            'post' => [
+                ...$post->toArray(),
+                'author' => $authorId ? User::query()->find($authorId, ['id', 'name', 'profile_photo_path']) : null,
+            ],
+            'htmlContent' => $this->resolvePostContent($post),
+            'relatedPosts' => $this->relatedPostCards($post, 3),
+        ];
+    }
+
     public function latestPostCards(int $limit): Collection
     {
-        return $this->toPostCards(MdBlog::latest()->take($limit)->values());
+        return $this->toPostCards($this->publishedPosts()->take($limit)->values());
+    }
+
+    /**
+     * Most used first, without tags that would filter nothing: one on a single post
+     * only, or one on nearly every post (like "Laravel").
+     *
+     * @return Collection<int, string>
+     */
+    public function filterableTags(): Collection
+    {
+        $posts = $this->publishedPosts();
+
+        return $this->tagCounts($posts)
+            ->filter(fn (int $count): bool => $count > 1 && $count < $posts->count() * 0.8)
+            ->keys();
+    }
+
+    /**
+     * Ranked by shared tags, weighted by how rare each tag is: nearly every post is
+     * tagged "Laravel", so sharing it says little, sharing "Retention" says a lot.
+     * Posts without a shared tag fill up the remaining slots, newest first.
+     */
+    private function relatedPostCards(Post $post, int $limit): Collection
+    {
+        $others = $this->publishedPosts()->reject(fn (Post $other): bool => $other->slug === $post->slug);
+        $tagCounts = $this->tagCounts($others->concat([$post]));
+
+        $related = $others
+            ->map(fn (Post $other): array => [
+                'post' => $other,
+                'score' => collect($other->tags)
+                    ->intersect($post->tags)
+                    ->sum(fn (string $tag): float => 1 / $tagCounts->get($tag)),
+            ])
+            ->sortBy([['score', 'desc'], [fn (array $a, array $b): int => $b['post']->date <=> $a['post']->date]])
+            ->take($limit)
+            ->pluck('post')
+            ->values();
+
+        return $this->toPostCards($related);
+    }
+
+    /**
+     * @param  Collection<int, Post>  $posts
+     * @return Collection<string, int>
+     */
+    private function tagCounts(Collection $posts): Collection
+    {
+        return $posts->flatMap(fn (Post $post): array => $post->tags)->countBy()->sortKeys()->sortDesc();
     }
 
     /**

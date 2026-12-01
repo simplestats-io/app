@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use LaracraftTech\LaravelUsefulAdditions\Traits\UsefulEnums;
+use SimpleStatsIo\PhpClient\Rules\SubscriptionInterval as SharedSubscriptionInterval;
 
 enum SubscriptionInterval: string
 {
@@ -19,11 +20,7 @@ enum SubscriptionInterval: string
      */
     public function months(): int
     {
-        return match ($this) {
-            self::MONTH => 1,
-            self::QUARTER => 3,
-            self::YEAR => 12,
-        };
+        return SharedSubscriptionInterval::from($this->value)->months();
     }
 
     public static function toOptions(): array

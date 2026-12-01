@@ -31,7 +31,7 @@ test('feedback can be submitted', function (): void {
     $response->assertRedirect();
     $response->assertSessionMissing('errors');
 
-    Mail::assertSent(FeedbackMail::class, fn (FeedbackMail $mail): bool => $mail->type === FeedbackType::IDEA
+    Mail::assertQueued(FeedbackMail::class, fn (FeedbackMail $mail): bool => $mail->type === FeedbackType::IDEA
         && $mail->feedbackMessage === 'It would be great to have dark mode charts.'
         && $mail->user->is($user));
 });

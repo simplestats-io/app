@@ -5,9 +5,8 @@ date: "2026-10-14"
 excerpt: "PostHog is an all-in-one product platform with session replays, feature flags and surveys. SimpleStats does one thing: it shows which campaigns bring you signups and revenue, built for Laravel and set up in minutes. Here's how they compare and when to pick which."
 tags:
   - Laravel
-  - Analytics
-  - Attribution
   - Comparison
+  - Attribution
 published: true
 author_id: 1
 ---

@@ -2,14 +2,16 @@
 
 namespace App\Mail;
 
+use App\Concerns\RetriesDelivery;
 use App\Models\DataImport;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
-class DataImportFailed extends Mailable
+class DataImportFailed extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RetriesDelivery, SerializesModels;
 
     /**
      * Create a new message instance.

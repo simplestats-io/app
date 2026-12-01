@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Concerns\HasPublicUuid;
 use App\Enums\UserNotificationFrequency;
 use App\Enums\UserNotificationType;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -34,6 +35,16 @@ class UserNotification extends Model
     public function notifiable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function reportSentInPeriodOf(CarbonInterface $time): bool
+    {
+        return (bool) match ($this->frequency) {
+            UserNotificationFrequency::DAILY => $this->sent_at?->isSameDay($time),
+            UserNotificationFrequency::WEEKLY => $this->sent_at?->isSameWeek($time),
+            UserNotificationFrequency::MONTHLY => $this->sent_at?->format('Y-m') === $time->format('Y-m'),
+            default => false,
+        };
     }
 
     public function updateSettings($key, $value): void

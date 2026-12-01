@@ -6,6 +6,7 @@ excerpt: "Your landing page runs on Next.js, Webflow, Framer or WordPress, your 
 tags:
   - Laravel
   - Next.js
+  - Integrations
   - Attribution
   - Product Update
 published: true

@@ -2,15 +2,17 @@
 
 namespace App\Mail;
 
+use App\Concerns\RetriesDelivery;
 use App\Enums\FeedbackType;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
-class FeedbackMail extends Mailable
+class FeedbackMail extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RetriesDelivery, SerializesModels;
 
     public function __construct(
         public User $user,

@@ -4,7 +4,7 @@ description: "Send visitors, users, logins, payments and custom events to Simple
 
 # Ingest API
 
-The Ingest API is used to send tracking data (visitors, users, logins, payments, custom events) to SimpleStats. Even though the composer client package is dedicated to Laravel, the API basically works with **every client**! So if you'd like to use the tool, even if you're not using Laravel, you may just trigger the API requests manually.
+The Ingest API is used to send tracking data (visitors, users, logins, payments, custom events) to SimpleStats. Even though the composer client package is dedicated to Laravel, the API basically works with **every client**! So if you'd like to use the tool, even if you're not using Laravel, you may just trigger the API requests manually. For a complete example, see [Static Sites on Cloudflare Workers](./cloudflare-workers.md).
 
 ::: tip
 Looking to read your analytics data programmatically? Check out the [Query API](query-api.md).
@@ -342,6 +342,59 @@ Every view is counted, including the first one of a visitor: the visitor event i
 ```
 
 Once the monthly event limit is reached, the response is `{"message": "Monthly event limit reached.", "pause": 3600}`: stop sending views for `pause` seconds.
+
+### Create Hit
+
+A hit is one page request, forwarded as it is by an edge function in front of a site without Laravel, for example a [Cloudflare Worker](cloudflare-workers.md). SimpleStats decides whether it is a page view (no prefetch, no asset, no redirect, no bot), and records the visitor with its referrer and campaign parameters together with the page view. Send every request, the filtering happens here.
+
+**HTTP Request**
+
+`POST /api/v1/stats-hit`
+
+**Parameters**
+
+| Key              | Type                 | Description                                                                                                         |
+|------------------|----------------------|---------------------------------------------------------------------------------------------------------------------|
+| **url**          | _string_ `required`  | The full URL of the request, including the query string (the campaign parameters are read from it).                |
+| **method**       | _string_ `required`  | The HTTP method of the request. Only `GET` counts.                                                                  |
+| **status**       | _integer_ `required` | The status code of the response.                                                                                    |
+| **content_type** | _string_ `nullable`  | The `Content-Type` of the response.                                                                                 |
+| **ip**           | _string_ `nullable`  | The IP of the visitor. _(does not get stored)_                                                                      |
+| **user_agent**   | _string_ `nullable`  | The user agent of the visitor, not encoded. _(does not get stored)_                                                 |
+| **headers**      | _object_ `nullable`  | These request headers, lowercase: `referer`, `accept`, `sec-fetch-dest`, `sec-fetch-mode`, `sec-purpose`, `purpose`, `x-moz`, `x-requested-with`. Do not send other headers, cookies or credentials. |
+| **time**         | _string_ `nullable`  | The time of the request (`Y-m-d H:i:s P`). Defaults to now.                                                         |
+
+The visitor is recorded once per day (the first hit sets referrer, campaign and entry page), every hit that is a page view adds one view. Hits share the rate limit bucket of [Create Page Views](#create-page-views), and only the first hit of a visitor per day counts as an event.
+
+**Payload**
+
+```json
+{
+    "url": "https://example.com/blog/hello?utm_source=newsletter",
+    "method": "GET",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "ip": "203.0.113.7",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "headers": {
+        "referer": "https://www.google.com/",
+        "accept": "text/html,application/xhtml+xml",
+        "sec-fetch-dest": "document",
+        "sec-fetch-mode": "navigate"
+    }
+}
+```
+
+**Response**
+
+```json
+{
+    "message": "Stats Hit Request accepted.",
+    "tracked": true
+}
+```
+
+A request that is no page view is answered with `{"message": "Not counted as a page view.", "tracked": false}`, also with status 200. Once the monthly event limit is reached, the response is `{"message": "Monthly event limit reached.", "pause": 3600}` and nothing is recorded.
 
 ### Create Custom Property
 

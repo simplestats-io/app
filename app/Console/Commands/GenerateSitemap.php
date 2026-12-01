@@ -3,9 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Http\Controllers\ComplianceController;
+use App\Services\BlogService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
-use JCFrane\MdBlog\Facades\MdBlog;
 use Spatie\Sitemap\Sitemap;
 use Spatie\Sitemap\Tags\Url;
 
@@ -31,7 +31,7 @@ class GenerateSitemap extends Command
         'markdown-examples',
     ];
 
-    public function handle(): int
+    public function handle(BlogService $blogService): int
     {
         $baseUrl = rtrim(config('app.url'), '/');
         $supported = array_keys(config('locales.supported', []));
@@ -106,7 +106,7 @@ class GenerateSitemap extends Command
             );
         }
 
-        foreach (MdBlog::latest() as $post) {
+        foreach ($blogService->publishedPosts() as $post) {
             $sitemap->add(
                 Url::create($baseUrl.'/blog/'.$post->slug)
                     ->setLastModificationDate($post->date)

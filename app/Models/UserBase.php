@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Concerns\HasPublicUuid;
 use App\Jobs\QueuedVerifyEmailJob;
+use App\Notifications\ResetPasswordNotification;
 use App\Services\SubscriptionService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -229,6 +230,14 @@ abstract class UserBase extends Authenticatable implements MustVerifyEmail, OAut
         }
 
         return ! is_null($this->email_verified_at);
+    }
+
+    /**
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     public function sendEmailVerificationNotification(): void

@@ -5,9 +5,10 @@ date: "2026-07-02"
 excerpt: "Running a subscription business on Laravel usually means bolting a subscription-analytics tool onto Stripe just to see your MRR. But those tools have no idea where your customers came from. Here's how to get MRR, churn, NRR and LTV in the same place as your acquisition data."
 tags:
   - Laravel
-  - SaaS
+  - SaaS Metrics
   - MRR
   - Subscriptions
+  - Payments
 published: true
 author_id: 1
 ---

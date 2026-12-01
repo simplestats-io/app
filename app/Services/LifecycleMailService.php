@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendLifecycleMail;
 use App\Models\LifecycleMail;
 use App\Models\Team;
 use App\Models\User;
@@ -61,14 +62,15 @@ class LifecycleMailService
     }
 
     /**
-     * @return int number of sent mails
+     * @return int number of queued mails
      */
     public function send(): int
     {
-        $sent = 0;
+        $queued = 0;
 
-        foreach ($this->due() as ['mail' => $mail, 'team' => $team, 'owner' => $owner]) {
+        foreach ($this->due() as ['mail' => $mail, 'team' => $team]) {
             // Claiming the row first means a second run can never send the same mail twice.
+            // The claim stays when the job fails for good: a lost mail is better than one resent every day.
             $record = $team->lifecycleMails()->createOrFirst(['mail' => $mail::key()], ['sent_at' => now()]);
 
             if (! $record->wasRecentlyCreated) {
@@ -76,16 +78,16 @@ class LifecycleMailService
             }
 
             try {
-                $owner->notify(new $mail($owner, $team, $record));
-                $sent++;
+                dispatch(new SendLifecycleMail($mail, $record->id));
+                $queued++;
             } catch (Throwable $exception) {
-                // The claim stays: the mail may have left before the error (e.g. a failing
-                // listener), and a lost mail is better than one resent every day.
+                // Nothing left yet, so the next run may claim and queue it again.
+                $record->delete();
                 report($exception);
             }
         }
 
-        return $sent;
+        return $queued;
     }
 
     /**

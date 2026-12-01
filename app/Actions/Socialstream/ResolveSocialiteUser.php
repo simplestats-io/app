@@ -2,6 +2,7 @@
 
 namespace App\Actions\Socialstream;
 
+use GuzzleHttp\Exception\ClientException;
 use Illuminate\Validation\ValidationException;
 use JoelButcher\Socialstream\Contracts\ResolvesSocialiteUsers;
 use JoelButcher\Socialstream\Socialstream;
@@ -19,6 +20,14 @@ class ResolveSocialiteUser implements ResolvesSocialiteUsers
         try {
             $user = Socialite::driver($provider)->user();
         } catch (InvalidStateException) {
+            throw ValidationException::withMessages([
+                'socialite' => __('Authentication session expired. Please try again.'),
+            ]);
+        } catch (ClientException $exception) {
+            // The provider rejects a reused or expired code (e.g. a reloaded callback page).
+            // Still reported: a wrong client secret fails the same way for every login.
+            report($exception);
+
             throw ValidationException::withMessages([
                 'socialite' => __('Authentication session expired. Please try again.'),
             ]);

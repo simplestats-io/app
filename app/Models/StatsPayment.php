@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Concerns\HasCounterByStatsUser;
 use App\Concerns\HasStatsUserAssurance;
 use App\Enums\SubscriptionInterval;
-use App\Notifications\ProjectAlertPaymentNotification;
+use App\Jobs\SendProjectAlert;
 use App\Observers\StatsObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,37 +39,22 @@ class StatsPayment extends BaseStat
         // Before the recipient check: a first payment without alert recipients is still the first.
         $isFirstPayment = $this->claimFirstOfProject();
 
-        $notifications = $this->project->userAlertNotifications()->with('user')
+        $notifications = $this->project->userAlertNotifications()
             ->where('settings->tracking->payments', true)
             ->get();
 
         foreach ($notifications as $notification) {
-            $notification->user->notify(new ProjectAlertPaymentNotification($this, $notification, $isFirstPayment));
+            dispatch(new SendProjectAlert($this, $notification, $isFirstPayment));
         }
     }
 
     /**
-     * Atomic on the project row, so two payment jobs running in parallel cannot both
-     * (or neither) be first, and a refunded and deleted first payment does not make
-     * the next one first again. Imported payments never go through the ingest, they
-     * only rule a project out.
+     * Imported payments never go through the ingest, they only rule a project out.
      */
     public function claimFirstOfProject(): bool
     {
-        if ($this->project->first_payment_tracked_at !== null) {
-            return false;
-        }
-
-        $claimed = Project::withoutGlobalScopes()
-            ->whereKey($this->project_id)
-            ->whereNull('first_payment_tracked_at')
-            ->toBase()
-            ->update(['first_payment_tracked_at' => now()->utc()->format('Y-m-d H:i:s')]) === 1;
-
-        return $claimed && static::withoutGlobalScopes()
-            ->whereBelongsTo($this->project)
-            ->whereNotNull('data_import_id')
-            ->doesntExist();
+        return $this->project->claimFirstTracked('first_payment_tracked_at')
+            && static::withoutGlobalScopes()->whereBelongsTo($this->project)->whereNotNull('data_import_id')->doesntExist();
     }
 
     protected function casts(): array

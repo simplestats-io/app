@@ -2,6 +2,62 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.17.0 - 2026-12-01
+
+### Added
+
+- **`POST /api/v1/stats-hit`:** an edge function in front of a site without Laravel (for example a Cloudflare Worker) forwards each raw page request, and SimpleStats decides whether it is a page view and records the visitor with its referrer and campaign together with the view. See the new guide [Static Sites on Cloudflare Workers](https://simplestats.io/docs/cloudflare-workers.html) and the "Create Hit" section of the Ingest API docs.
+
+### Changed
+
+- The visitor hash, host and page path normalization, the page view rules, the subscription interval lengths and the bot detection now come from `simplestats-io/php-client` 1.1, the same code the Laravel client runs. No change to stored data.
+- The blog shows six posts per page.
+
+### Upgrade notes
+
+- Nothing to do for self-hosters: the Docker image and `composer install` pick up `simplestats-io/php-client` 1.1 from Packagist.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.16.2...v7.17.0
+
+## v7.16.2 - 2026-12-01
+
+### Fixed
+
+- A social login that the provider rejects (for example after reloading the callback page) now shows a "please try again" message instead of an error page.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.16.1...v7.16.2
+
+## v7.16.1 - 2026-12-01
+
+### Fixed
+
+- Registrations, payments and custom events sent with an empty (null) `visitor_hash` are tracked again instead of failing in the queue.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.16.0...v7.16.1
+
+## v7.16.0 - 2026-12-01
+
+### Security
+
+- Updated dependencies that had published security advisories.
+
+### Upgrade notes
+
+- Includes a migration, it runs automatically on deploy and with the Docker image.
+- All outgoing mails are now sent through the queue with retries. Make sure a queue worker (Horizon) is running, as it already must for ingesting data.
+
+### Added
+
+- The first registration of a project gets its own registration alert, with where the user came from.
+- Blog: posts dated in the future stay hidden and go live on their day automatically, without a deploy.
+- Blog: filter posts by tag, and every post shows related posts.
+
+### Fixed
+
+- A failing alert mail no longer fails the data ingest. Alerts are retried instead of lost.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.15.1...v7.16.0
+
 ## v7.15.1 - 2026-11-30
 
 ### Changed

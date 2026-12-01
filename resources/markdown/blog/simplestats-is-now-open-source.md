@@ -6,8 +6,8 @@ excerpt: "The complete SimpleStats app, the same code that runs simplestats.io, 
 tags:
   - Laravel
   - Open Source
-  - Analytics
   - Privacy
+  - Product Update
 published: true
 author_id: 1
 ---

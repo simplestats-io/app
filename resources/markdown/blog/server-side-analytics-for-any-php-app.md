@@ -5,8 +5,8 @@ date: "2026-04-12"
 excerpt: "SimpleStats is known as a Laravel analytics tool, but you don't actually need Laravel to use it. The PHP client package works with any PHP 8.2+ application: Symfony, Slim, WordPress plugins, or plain PHP. Same server-side tracking, same GDPR compliance, no framework required."
 tags:
   - PHP
-  - Analytics
   - Server-Side Tracking
+  - Integrations
 published: true
 author_id: 1
 ---
