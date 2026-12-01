@@ -19,6 +19,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonateController;
 use App\Http\Controllers\ImprintController;
 use App\Http\Controllers\LaravelAnalyticsController;
+use App\Http\Controllers\LaravelRustAnalyticsController;
 use App\Http\Controllers\LifecycleMailClickController;
 use App\Http\Controllers\LifecycleMailOptOutController;
 use App\Http\Controllers\LoginSummaryController;
@@ -67,6 +68,7 @@ $publicRoutes = function (): void {
     Route::get('/', HomeController::class);
     Route::get('/imprint', [ImprintController::class, 'show']);
     Route::get('/laravel-analytics', [LaravelAnalyticsController::class, 'show']);
+    Route::get('/laravel-rust-analytics', [LaravelRustAnalyticsController::class, 'show']);
 };
 
 Route::prefix('{locale}')
@@ -90,6 +92,7 @@ Route::prefix('{locale}')
 Route::get('/', HomeController::class)->name('home');
 Route::get('/imprint', [ImprintController::class, 'show'])->name('imprint');
 Route::get('/laravel-analytics', [LaravelAnalyticsController::class, 'show'])->name('laravel-analytics');
+Route::get('/laravel-rust-analytics', [LaravelRustAnalyticsController::class, 'show'])->name('laravel-rust-analytics');
 Route::get('/dpa', [DpaController::class, 'show'])->name('dpa');
 Route::get('/trademark', [TrademarkController::class, 'show'])->name('trademark');
 Route::get('/compliance/{page?}', [ComplianceController::class, 'show'])->whereIn('page', array_diff(array_keys(ComplianceController::PAGES), ['index']))->name('compliance');
