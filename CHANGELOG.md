@@ -2,6 +2,19 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.18.1 - 2026-12-01
+
+### Fixed
+
+- `POST /api/v1/stats-hit` no longer rejects page URLs whose query string contains characters that browsers send unencoded, such as `|`, `{`, `}` or a `%` without an escape (for example `?utm_term=laravel|php` or `?utm_content={keyword}`). These hits were answered with a 422 and not counted. Thanks @joelclermont!
+
+### What's Changed
+
+* Bump the npm-minor-and-patch group with 2 updates by @dependabot[bot] in https://github.com/simplestats-io/app/pull/417
+* Accept stats-hit URLs with query characters that browsers send unencoded by @joelclermont in https://github.com/simplestats-io/app/pull/418
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.18.0...v7.18.1
+
 ## v7.18.0 - 2026-12-01
 
 ### Added
