@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 
 class BlogIndexDataProvider extends AbstractDataProvider
 {
-    private const int PER_PAGE = 12;
+    private const int PER_PAGE = 6;
 
     public function __construct(
         private readonly Request $request,
