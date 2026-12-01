@@ -2,6 +2,14 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.19.1 - 2026-12-01
+
+### Changed
+
+- Renamed "Laravel for Rust" to "Laravel Rust" on the landing page, docs and blog post, following Laravel's own renaming.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.19.0...v7.19.1
+
 ## v7.19.0 - 2026-12-01
 
 ### Added
