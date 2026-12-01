@@ -131,6 +131,7 @@ GitHub Actions run on every push to `main` and every PR: `tests.yml` (Pest incl.
   - Exception: a deploy whose changes only affect the SaaS (e.g. Filament admin features, saas-only scheduled commands) gets no tag of its own, since self-hosters would miss nothing. The next release then picks its version from **everything since the last tag**, so a skipped SaaS-only migration still makes it at least **minor** and belongs in its release notes. Check it before every release: `git diff --name-only $(git describe --tags --abbrev=0)..HEAD -- database/migrations` lists every migration since the last tag.
   - Pick the version from what the deploy contains: **patch** for fixes (security fixes are mentioned in the release notes), **minor** for features or migrations, **major** when self-hosters must act.
   - When finishing a feature, a fix with user impact, or a migration, say which version bump the next deploy needs (patch, minor or major). Deploy and tag only when the maintainer asks for it.
+- **New public pages need an indexing request:** after a deploy that adds a new public URL (landing page, blog post, docs page), remind the maintainer to request indexing for each new URL in Google Search Console (URL Inspection, "Request Indexing"), listing the exact production URLs. The sitemap covers discovery, but a manual request gets new pages indexed within hours instead of days. Not needed for changes to existing pages; Google limits manual requests to about 10 per day per property.
 
 ## Laravel Boost
 
