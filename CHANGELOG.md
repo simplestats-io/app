@@ -2,6 +2,23 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.17.0 - 2026-12-01
+
+### Added
+
+- **`POST /api/v1/stats-hit`:** an edge function in front of a site without Laravel (for example a Cloudflare Worker) forwards each raw page request, and SimpleStats decides whether it is a page view and records the visitor with its referrer and campaign together with the view. See the new guide [Static Sites on Cloudflare Workers](https://simplestats.io/docs/cloudflare-workers.html) and the "Create Hit" section of the Ingest API docs.
+
+### Changed
+
+- The visitor hash, host and page path normalization, the page view rules, the subscription interval lengths and the bot detection now come from `simplestats-io/php-client` 1.1, the same code the Laravel client runs. No change to stored data.
+- The blog shows six posts per page.
+
+### Upgrade notes
+
+- Nothing to do for self-hosters: the Docker image and `composer install` pick up `simplestats-io/php-client` 1.1 from Packagist.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.16.2...v7.17.0
+
 ## v7.16.2 - 2026-12-01
 
 ### Fixed
