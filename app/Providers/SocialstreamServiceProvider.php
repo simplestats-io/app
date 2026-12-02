@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\Socialstream\AttemptToAuthenticate;
+use App\Actions\Socialstream\AuthenticateOAuthCallback;
 use App\Actions\Socialstream\CreateConnectedAccount;
 use App\Actions\Socialstream\CreateUserFromProvider;
 use App\Actions\Socialstream\GenerateRedirectForProvider;
@@ -37,5 +38,6 @@ class SocialstreamServiceProvider extends ServiceProvider
         Socialstream::updateConnectedAccountsUsing(UpdateConnectedAccount::class);
         Socialstream::handlesInvalidStateUsing(HandleInvalidState::class);
         Socialstream::generatesProvidersRedirectsUsing(GenerateRedirectForProvider::class);
+        Socialstream::authenticatesOAuthCallbackUsing(AuthenticateOAuthCallback::class);
     }
 }

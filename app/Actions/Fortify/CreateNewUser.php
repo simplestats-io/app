@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 use Laravel\Jetstream\Jetstream;
 
@@ -25,6 +26,10 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        if (is_string($input['email'] ?? null)) {
+            $input['email'] = Str::lower(trim($input['email']));
+        }
+
         $invitationRule = (config('app.app_type') === 'saas' || app()->runningInConsole()) ? 'nullable' : 'required';
 
         $rules = [
@@ -55,7 +60,7 @@ class CreateNewUser implements CreatesNewUsers
             $id = explode('/', $invitationRequest->getPathInfo())[2];
             $invitation = TeamInvitation::findOrFail($id);
 
-            Validator::make(array_merge($input, ['invitation_mail' => $invitation->email]), [
+            Validator::make(array_merge($input, ['invitation_mail' => Str::lower($invitation->email)]), [
                 'email' => ['same:invitation_mail'],
             ])->validate();
         }

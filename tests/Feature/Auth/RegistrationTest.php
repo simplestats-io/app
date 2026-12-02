@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Laravel\Fortify\Features;
 use Laravel\Jetstream\Jetstream;
@@ -27,4 +28,16 @@ test('new users can register', function (): void {
 
     $this->assertAuthenticated();
     $response->assertRedirect(RouteServiceProvider::HOME);
+})->skip(fn (): bool => ! Features::enabled(Features::registration()), 'Registration support is not enabled.');
+
+test('registration stores the email in lowercase', function (): void {
+    $this->post('/register', [
+        'name' => 'Test User',
+        'email' => ' Test.User@Example.com ',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature(),
+    ]);
+
+    expect(User::where('email', 'test.user@example.com')->exists())->toBeTrue();
 })->skip(fn (): bool => ! Features::enabled(Features::registration()), 'Registration support is not enabled.');

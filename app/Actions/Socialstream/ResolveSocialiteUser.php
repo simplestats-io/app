@@ -3,8 +3,12 @@
 namespace App\Actions\Socialstream;
 
 use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\ServerException;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use JoelButcher\Socialstream\Contracts\ResolvesSocialiteUsers;
+use JoelButcher\Socialstream\Providers;
 use JoelButcher\Socialstream\Socialstream;
 use Laravel\Socialite\Contracts\User;
 use Laravel\Socialite\Facades\Socialite;
@@ -21,7 +25,7 @@ class ResolveSocialiteUser implements ResolvesSocialiteUsers
             $user = Socialite::driver($provider)->user();
         } catch (InvalidStateException) {
             throw ValidationException::withMessages([
-                'socialite' => __('Authentication session expired. Please try again.'),
+                'socialstream' => __('Authentication session expired. Please try again.'),
             ]);
         } catch (ClientException $exception) {
             // The provider rejects a reused or expired code (e.g. a reloaded callback page).
@@ -29,12 +33,22 @@ class ResolveSocialiteUser implements ResolvesSocialiteUsers
             report($exception);
 
             throw ValidationException::withMessages([
-                'socialite' => __('Authentication session expired. Please try again.'),
+                'socialstream' => __('Authentication session expired. Please try again.'),
+            ]);
+        } catch (ConnectException|ServerException) {
+            throw ValidationException::withMessages([
+                'socialstream' => __(':provider is not reachable right now. Please try again in a moment.', ['provider' => Providers::name($provider)]),
             ]);
         }
 
-        if (Socialstream::generatesMissingEmails()) {
-            $user->email = $user->getEmail() ?? ("{$user->id}@{$provider}".config('app.domain'));
+        $email = $user->getEmail();
+
+        if ($email === null && Socialstream::generatesMissingEmails()) {
+            $email = "{$user->id}@{$provider}".config('app.domain');
+        }
+
+        if ($email !== null) {
+            $user->email = Str::lower($email);
         }
 
         return $user;

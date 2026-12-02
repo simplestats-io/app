@@ -4,11 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\User as UserModel;
 use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
 use JoelButcher\Socialstream\Providers;
 use Laravel\Fortify\Features as FortifyFeatures;
+use Laravel\Passport\Client;
+use Laravel\Passport\Passport;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User;
 use Mockery;
@@ -194,7 +198,119 @@ test('a login the provider rejects shows the expired message instead of an error
     $response = $this->from(route('login'))->get("/oauth/$socialiteProvider/callback");
 
     $this->assertGuest();
-    $response->assertRedirect(route('login'))->assertSessionHasErrors('socialite');
+    $response->assertRedirect(route('login'))->assertSessionHasErrors('socialstream');
+});
+
+function fakeProviderLogin(string $socialiteProvider, string $email): void
+{
+    $user = (new User)
+        ->map([
+            'id' => 'google-id',
+            'nickname' => 'Jane',
+            'name' => 'Jane Doe',
+            'email' => $email,
+            'avatar' => null,
+            'avatar_original' => null,
+        ])
+        ->setToken('user-token')
+        ->setRefreshToken('refresh-token')
+        ->setExpiresIn(3600);
+
+    $provider = Mockery::mock('Laravel\\Socialite\\Two\\'.$socialiteProvider.'Provider');
+    $provider->shouldReceive('user')->once()->andReturn($user);
+
+    Socialite::shouldReceive('driver')->once()->with($socialiteProvider)->andReturn($provider);
+
+    Session::put('socialstream.previous_url', route('login'));
+}
+
+test('linking an unverified account by email revokes the credentials its registrant set up', function (): void {
+    $socialiteProvider = Providers::google();
+
+    if (! Providers::enabled($socialiteProvider)) {
+        $this->markTestSkipped("Login support with the $socialiteProvider provider is not enabled.");
+    }
+
+    $squatted = UserModel::factory()->unverified()->withPersonalTeam()->create([
+        'email' => 'victim@example.com',
+        'password' => Hash::make('attacker-password'),
+    ]);
+    $squatted->connectedAccounts()->create([
+        'provider' => Providers::github(),
+        'provider_id' => 'attacker-github-id',
+        'email' => 'victim@example.com',
+        'token' => 'attacker-token',
+    ]);
+    $accessToken = Passport::token()->forceCreate([
+        'id' => 'attacker-access-token',
+        'user_id' => $squatted->id,
+        'client_id' => Client::factory()->create()->getKey(),
+        'scopes' => [],
+        'revoked' => false,
+        'expires_at' => now()->addHour(),
+    ]);
+    Passport::refreshToken()->forceCreate([
+        'id' => 'attacker-refresh-token',
+        'access_token_id' => $accessToken->getKey(),
+        'revoked' => false,
+        'expires_at' => now()->addDays(90),
+    ]);
+
+    fakeProviderLogin($socialiteProvider, 'Victim@Example.com');
+
+    get("/oauth/$socialiteProvider/callback");
+
+    $this->assertAuthenticatedAs($squatted);
+
+    $squatted->refresh();
+    expect(Hash::check('attacker-password', $squatted->password))->toBeFalse()
+        ->and($squatted->hasVerifiedEmail())->toBeTrue()
+        ->and($squatted->connectedAccounts()->pluck('provider')->all())->toBe([$socialiteProvider])
+        ->and(Passport::token()->newQuery()->whereKey('attacker-access-token')->exists())->toBeFalse()
+        ->and(Passport::refreshToken()->newQuery()->whereKey('attacker-refresh-token')->exists())->toBeFalse();
+});
+
+test('linking a verified account by email keeps its password', function (): void {
+    $socialiteProvider = Providers::google();
+
+    if (! Providers::enabled($socialiteProvider)) {
+        $this->markTestSkipped("Login support with the $socialiteProvider provider is not enabled.");
+    }
+
+    $existingUser = UserModel::factory()->withPersonalTeam()->create([
+        'email' => 'janedoe@example.com',
+        'password' => Hash::make('own-password'),
+    ]);
+
+    fakeProviderLogin($socialiteProvider, 'janedoe@example.com');
+
+    get("/oauth/$socialiteProvider/callback");
+
+    $this->assertAuthenticatedAs($existingUser);
+    expect(Hash::check('own-password', $existingUser->refresh()->password))->toBeTrue();
+});
+
+test('an unreachable provider shows a hint on the login page instead of an error page', function (): void {
+    $socialiteProvider = Providers::google();
+
+    if (! Providers::enabled($socialiteProvider)) {
+        $this->markTestSkipped("Login support with the $socialiteProvider provider is not enabled.");
+    }
+
+    $provider = Mockery::mock('Laravel\\Socialite\\Two\\'.$socialiteProvider.'Provider');
+    $provider->shouldReceive('user')->once()->andThrow(new ConnectException(
+        'Connection timed out',
+        new Request('POST', 'https://oauth2.googleapis.com/token'),
+    ));
+
+    Socialite::shouldReceive('driver')->once()->with($socialiteProvider)->andReturn($provider);
+
+    Session::put('socialstream.previous_url', route('login'));
+
+    $response = $this->from(route('login'))->get("/oauth/$socialiteProvider/callback");
+
+    $this->assertGuest();
+    $response->assertRedirect(route('login'))->assertSessionHasErrors('socialstream');
 });
 
 test('unknown providers return 404', function (string $uri): void {
