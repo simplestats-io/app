@@ -79,6 +79,27 @@ test('visitors are imported with tracking lookups and tagged with the import', f
         ->and($visitor->stats_page_entry_id)->not->toBeNull();
 });
 
+test('a visitor import looks up each distinct tracking value once and leaves no cache behind', function (): void {
+    $rows = ['visitor_hash,time,track_referer'];
+    foreach (range(1, 20) as $i) {
+        $rows[] = "v{$i},2026-10-01 10:00:00,www.google.com";
+    }
+
+    $refererQueries = 0;
+    DB::listen(function ($query) use (&$refererQueries): void {
+        if (str_contains($query->sql, 'stats_track_referers')) {
+            $refererQueries++;
+        }
+    });
+
+    runImport(DataImportType::VISITORS, implode("\n", $rows)."\n", $this);
+
+    expect(StatsVisitor::count())->toBe(20)
+        ->and(StatsVisitor::distinct()->count('stats_track_referer_id'))->toBe(1)
+        ->and($refererQueries)->toBeLessThanOrEqual(2)
+        ->and(StatsVisitor::$cacheTrackingLookups)->toBeFalse();
+});
+
 test('a visitor import keeps an already known visitor untouched', function (): void {
     runImport(DataImportType::VISITORS, "visitor_hash,time,page_entry\nv1,2026-10-01 10:00:00,/live\n", $this);
     $dataImport = runImport(DataImportType::VISITORS, "visitor_hash,time,page_entry\nv1,2026-10-02 10:00:00,/import\n", $this);

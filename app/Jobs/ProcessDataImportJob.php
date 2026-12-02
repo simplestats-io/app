@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Concerns\HasStatsTracking;
 use App\Contracts\StatsImporter;
 use App\Contracts\StreamsImportFile;
 use App\Exceptions\ImportCanceledException;
@@ -85,6 +86,16 @@ class ProcessDataImportJob extends TrackableJob implements ShouldBeEncrypted, Sh
             $importer->useApi(new FathomApi($this->fathomApiKey, $this->fathomSiteId));
         }
 
+        // without it every row runs one firstOrCreate() per track/location/device column,
+        // with it each distinct value is looked up once per import
+        $modelClass = $importer->getModelClass();
+        $cachesLookups = in_array(HasStatsTracking::class, class_uses_recursive($modelClass), true);
+        $previousCacheLookups = $cachesLookups && $modelClass::$cacheTrackingLookups;
+
+        if ($cachesLookups) {
+            $modelClass::$cacheTrackingLookups = true;
+        }
+
         try {
             $importer instanceof StreamsImportFile
                 ? $importer->import($this->filepath)
@@ -104,6 +115,12 @@ class ProcessDataImportJob extends TrackableJob implements ShouldBeEncrypted, Sh
 
             throw $e;
         } finally {
+            // the worker process outlives this job, so later jobs must not see the flag or stale ids
+            if ($cachesLookups) {
+                $modelClass::$cacheTrackingLookups = $previousCacheLookups;
+                $modelClass::flushTrackingLookupCache();
+            }
+
             resolve(StatsService::class)->recalculateStatsStartingAt();
             $this->invalidateStatsAggregations($importer);
             Storage::delete($this->filepath);
