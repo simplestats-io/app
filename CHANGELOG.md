@@ -2,6 +2,25 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.19.2 - 2026-12-02
+
+### Security
+
+- Hardened account linking for Google and GitHub login: when a provider login is linked to an existing account whose email address was never verified, all credentials previously set up on that account are reset.
+
+### Fixed
+
+- The login page now shows a hint when Google or GitHub cannot be reached, instead of an error page.
+- Error messages of the Google and GitHub login (for example an expired login session) are now shown on the login and registration pages.
+- Email addresses are now stored in lowercase on registration, profile updates and team invitations, so a mixed-case address still matches a later Google or GitHub login.
+- File imports of visitors and users are much faster: tracking lookups are cached during the import (a 50k row import took about 25 minutes before).
+
+### Docs
+
+- Noted that PHP settings changed in Forge reach Octane only after a restart of the daemon.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.19.1...v7.19.2
+
 ## v7.19.1 - 2026-12-01
 
 ### Changed
