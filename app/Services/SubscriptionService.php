@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\SubscriptionInterval;
 use App\Models\Team;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -85,24 +84,6 @@ class SubscriptionService
         $savings = (int) round(($annualFromMonthly - $yearlyPrice) / $annualFromMonthly * 100);
 
         return $savings > 0 ? $savings : null;
-    }
-
-    public function intervalForPriceId(?string $priceId): ?SubscriptionInterval
-    {
-        if (! $priceId) {
-            return null;
-        }
-
-        foreach (config('spark.billables.user.plans', []) as $plan) {
-            if (($plan['monthly_id'] ?? null) === $priceId) {
-                return SubscriptionInterval::MONTH;
-            }
-            if (($plan['yearly_id'] ?? null) === $priceId) {
-                return SubscriptionInterval::YEAR;
-            }
-        }
-
-        return null;
     }
 
     public function planForPriceId(?string $priceId): ?string

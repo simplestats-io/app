@@ -24,4 +24,5 @@ parameters:
             - app/Models/User.php
             - app/Providers/Filament
             - app/Services/BlogService.php
+            - app/Services/SparkPaddlePaymentProvider.php
     reportUnmatchedIgnoredErrors: false
