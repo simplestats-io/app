@@ -10,6 +10,7 @@ use App\Http\Controllers\DpaController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImprintController;
 use App\Http\Controllers\LaravelAnalyticsController;
+use App\Http\Controllers\LaravelGoAnalyticsController;
 use App\Http\Controllers\LaravelRustAnalyticsController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\TrademarkController;
@@ -25,6 +26,7 @@ class CheckAppType
         ImprintController::class,
         LaravelAnalyticsController::class,
         LaravelRustAnalyticsController::class,
+        LaravelGoAnalyticsController::class,
         DpaController::class,
         TrademarkController::class,
         ComplianceController::class,

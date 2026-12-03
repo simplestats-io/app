@@ -44,6 +44,7 @@ test('sitemap contains published blog posts and docs pages', function (): void {
         ->toContain("<loc>{$baseUrl}/laravel-analytics</loc>")
         ->toContain("<loc>{$baseUrl}/de/laravel-analytics</loc>")
         ->toContain("<loc>{$baseUrl}/laravel-rust-analytics</loc>")
+        ->toContain("<loc>{$baseUrl}/laravel-go-analytics</loc>")
         ->toContain("<loc>{$baseUrl}/compliance</loc>")
         ->toContain("<loc>{$baseUrl}/compliance/gdpr</loc>")
         ->toContain("<loc>{$baseUrl}/security</loc>")

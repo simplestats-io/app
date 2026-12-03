@@ -101,6 +101,7 @@ export default defineConfig({
                     {text: 'Statamic', link: '/statamic-addon'},
                     {text: 'PHP Client', link: '/php-client'},
                     {text: 'Laravel Rust', link: '/laravel-rust'},
+                    {text: 'Laravel Go', link: '/laravel-go'},
                 ]
             },
             {

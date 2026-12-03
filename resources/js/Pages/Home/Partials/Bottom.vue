@@ -16,6 +16,7 @@ const linkCategories = [
         "links": [
             {"title": "Laravel Analytics", "url": localizedPath('/laravel-analytics'), "sameTab": true},
             {"title": "Laravel Rust", "url": localizedPath('/laravel-rust-analytics'), "sameTab": true},
+            {"title": "Laravel Go", "url": localizedPath('/laravel-go-analytics'), "sameTab": true},
             {"title": () => trans("Powerful KPIs"), "url": "/docs/introduction.html#kpis"},
             {"title": () => trans("Server-side Tracking"), "url": "/docs/introduction.html#server-side-vs-client-side-tracking"},
             {"title": () => trans("Simple Setup"), "url": "/docs/installation.html"},

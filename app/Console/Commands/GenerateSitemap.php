@@ -21,6 +21,7 @@ class GenerateSitemap extends Command
         '/imprint',
         '/laravel-analytics',
         '/laravel-rust-analytics',
+        '/laravel-go-analytics',
     ];
 
     /**
