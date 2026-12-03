@@ -60,14 +60,18 @@ The repo is public. Its default build is the self-hosted one, the SaaS is the sp
 - `composer.saas.json` / `composer.saas.lock`: **SaaS** (adds Spark, Filament, og-image, blog/landing/translation tooling, path repos for the client packages). Locally always run Composer through `scripts/composer-saas.sh` (wraps `COMPOSER=composer.saas.json composer ...`, defaults to `install`); a plain `composer install` would swap the local `vendor/` to the self-hosted build. `scripts/deploy.sh` sets the same env var.
 - `APP_TYPE` defaults to self-hosted; only `APP_TYPE=saas` enables SaaS code paths.
 - External contributions require the signed CLA (`CLA.md`, `.github/workflows/cla.yml`). It is what allows combining contributed AGPL code with proprietary Spark in the SaaS. Never merge an external PR without a signed CLA.
-- Issues in the public `simplestats-io/app` repo are visible to everyone (GitHub has no private issues in public repos), so they are reserved for external bug reports and feature requests. Internal ideas, roadmap items and maintainer-only tasks live as issues in the **private repo `simplestats-io/internal`** (all pre-launch issues were transferred there on 2026-10-13 and got new numbers; old `#123` references in commit messages do not match the `internal` numbers, but the old `github.com/simplestats-io/app/issues/123` URLs redirect to the transferred issue for maintainers). Never put customer names, domains, dashboard screenshots or other internal details into public issues, PRs or commit messages. Internal notes stay in `notes/` (gitignored).
-- **New issues in `simplestats-io/internal` go onto the Kanban board:** add them to the org project "SimpleStats" (number 1) with status **Backlog** and assign the maintainer who asked for it (`--assignee @me`), unless they say otherwise or work on the issue starts right away (then status In Progress). Otherwise the issue does not show up on the board.
-  ```bash
-  url=$(gh issue create -R simplestats-io/internal --title "..." --body-file body.md --assignee @me --project SimpleStats)
-  item=$(gh project item-list 1 --owner simplestats-io --format json --limit 500 --jq ".items[] | select(.content.url == \"$url\") | .id")
-  gh project item-edit --project-id PVT_kwDOCWrhT84AcEuv --id "$item" --field-id PVTSSF_lADOCWrhT84AcEuvzgSHakE --single-select-option-id 39a85e23 # Backlog (In Progress: 47fc9ee4)
-  ```
+- Issues in the public `simplestats-io/app` repo are visible to everyone (GitHub has no private issues in public repos), so they are reserved for external bug reports and feature requests. Internal ideas, roadmap items and maintainer-only tasks live as issues in the **private repo `simplestats-io/internal`**. Never put customer names, domains, dashboard screenshots or other internal details into public issues, PRs or commit messages. Internal notes stay in `notes/` (gitignored).
 - **`notes/` is its own git repository**, a checkout of the private `simplestats-io/internal` repo nested inside the app working tree (not a submodule, so the private URL never appears in the public repo). Commit and push notes from inside `notes/` (`git -C notes ...`), never from the app repo, and only after the maintainer's go-ahead like any other commit. On a fresh clone of the app, restore it with `git clone git@github.com:simplestats-io/internal.git notes`.
+
+### Internal Guidelines (Maintainers Only)
+
+Rules that only concern the SaaS or the company live in the private repo, not in `.ai/`: `notes/ai/guidelines.md`. Maintainers with a `notes/` checkout get them through this import:
+
+@notes/ai/guidelines.md
+
+Without `notes/` (contributors, self-hosters) the import is skipped; everything needed to work on the code is in `.ai/`.
+
+**Where a new rule goes:** `.ai/` is public and read by self-hosters and contributors. Anything that is useless to them or reveals something about the company goes into `notes/ai/guidelines.md` instead (committed inside `notes/`): server names, sizing and settings of the SaaS, measurements on production data (row counts, index sizes, timings or sizes of real teams), customer names and domains, Sentry ids and incident details, account setup at third parties (Forge, Paddle, Google Cloud), internal workflows (Kanban board, announcements, marketing) and paths on a maintainer's machine. Code conventions stay in `.ai/` even for SaaS-only code (Spark guards, lifecycle mails, Filament), because contributors touch that code too; write "measured on large production teams" there and keep the numbers internal. When unsure, ask the maintainer.
 
 ### CI and Code Quality
 

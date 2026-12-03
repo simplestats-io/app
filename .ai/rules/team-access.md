@@ -44,7 +44,7 @@ A campaign belongs to one project (`campaigns.project_id`) or, with `project_id 
 
 `app:check-inactive-users` **soft-deletes** inactive owners, and `app:purge-pending-deleted-users` only hard-deletes them (cascading into teams, projects and stats) **two months later**. Throughout that grace window the team, its projects and its API tokens keep working normally, but `Team::owner()` is a plain `belongsTo(User::class)` and `User` uses `SoftDeletes`, so **`$team->owner` is `null` while the account is fully alive**. Never assume a live team has a non-null `owner`.
 
-This is not a theoretical edge case: it took down every API request of an affected team for the entire grace window, because the `api` rate limiter resolved the plan through `$project->team->owner->sparkPlan()` (SIMPLESTATS-7F).
+This is not a theoretical edge case: an `api` rate limiter that resolves the plan through `$project->team->owner->sparkPlan()` fails every API request of such a team for the entire grace window.
 
 Rules:
 
