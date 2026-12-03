@@ -13,7 +13,7 @@ class AiPendingActionController extends Controller
     {
         AppHelper::ensureTeamTimezone();
 
-        return response()->json($pendingActions->confirm($pendingAction, $request->string('conversation_id')->toString(), $request->user()));
+        return response()->json($pendingActions->confirm($pendingAction, $request->string('conversation_id')->toString(), $request->user(), $request->has('values') ? (array) $request->input('values') : null));
     }
 
     public function destroy(AiPendingActionRequest $request, string $pendingAction, AiPendingActionService $pendingActions): JsonResponse

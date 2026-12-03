@@ -23,6 +23,7 @@ class AiPendingActionRequest extends FormRequest
     {
         return [
             'conversation_id' => ['required', 'uuid'],
+            'values' => ['sometimes', 'array'],
         ];
     }
 }

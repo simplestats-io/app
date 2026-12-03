@@ -51,6 +51,13 @@ class ConfirmableMcpTool implements Tool
      */
     public function schema(JsonSchema $schema): array
     {
-        return $this->tool->schema($schema);
+        // The card asks for what is missing, so the model may propose without the
+        // required values instead of inventing them. The tool still requires them
+        // when it runs. Type offers no way to unset required, hence the bound closure.
+        return array_map(function (Type $type): Type {
+            (fn (): null => $this->required = null)->call($type);
+
+            return $type;
+        }, $this->tool->schema($schema));
     }
 }

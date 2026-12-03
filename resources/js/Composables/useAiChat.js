@@ -351,7 +351,7 @@ const handleEvent = (event, assistantMessage) => {
 };
 
 // The action object lives inside a reactive message, so mutating it updates the card.
-const resolveAction = async (action, confirmed) => {
+const resolveAction = async (action, confirmed, values = null) => {
     if (action.state !== 'pending' || isStreaming.value) {
         return;
     }
@@ -360,7 +360,7 @@ const resolveAction = async (action, confirmed) => {
 
     try {
         const {data} = confirmed
-            ? await axios.post(route('ai.pending-actions.confirm', action.id), {conversation_id: conversationId.value})
+            ? await axios.post(route('ai.pending-actions.confirm', action.id), {conversation_id: conversationId.value, ...(values ? {values} : {})})
             : await axios.delete(route('ai.pending-actions.destroy', action.id), {data: {conversation_id: conversationId.value}});
 
         action.state = data.status;
@@ -403,7 +403,7 @@ export function useAiChat() {
         sendMessage,
         abort,
         retry,
-        confirmAction: (action) => resolveAction(action, true),
+        confirmAction: (action, values = null) => resolveAction(action, true, values),
         cancelAction: (action) => resolveAction(action, false),
         newConversation,
         loadConversations,

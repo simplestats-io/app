@@ -8,6 +8,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Services\Ai\AiChatStreamer;
 use App\Services\Ai\AiPendingActionService;
+use Illuminate\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Ai\Contracts\ConversationStore;
@@ -313,4 +314,61 @@ it('names the team whose settings change', function (): void {
         ['label' => 'Team', 'value' => $this->team->name],
         ['label' => 'New currency', 'value' => 'USD'],
     ])->and($this->team->fresh()->currency)->toBe('EUR');
+});
+
+it('lets the model propose without the required values, which the card asks for', function (): void {
+    $proposal = proposeInChat($this->owner, $this->conversationId, 'create-project', ['name' => 'Landing']);
+    $fields = collect($proposal['action']['fields'])->keyBy('key');
+
+    expect($fields['name']['value'])->toBe('Landing')
+        ->and($fields['domain'])->toMatchArray(['type' => 'text', 'value' => null, 'required' => true])
+        ->and($fields['usages']['type'])->toBe('multi')
+        ->and(json_decode($proposal['result'], true)['action'])->not->toHaveKey('fields');
+});
+
+it('confirms with the values the person entered on the card', function (): void {
+    ['action' => $action] = proposeInChat($this->owner, $this->conversationId, 'create-campaign', ['name' => 'Black Week']);
+
+    auth()->forgetGuards();
+    $this->actingAs($this->owner)->postJson(route('ai.pending-actions.confirm', $action['id']), [
+        'conversation_id' => $this->conversationId,
+        'values' => ['name' => 'Black Week 2026', 'project_id' => $this->project->id, 'utm_campaigns' => "bw-2026\nbw-mail"],
+    ])->assertOk()->assertJsonPath('status', 'done');
+
+    $campaign = Campaign::query()->where('name', 'Black Week 2026')->sole();
+
+    expect($campaign->project_id)->toBe($this->project->id)
+        ->and($campaign->statsTrackCampaigns()->pluck('name')->sort()->values()->all())->toBe(['bw-2026', 'bw-mail']);
+});
+
+it('keeps the card open when the entered values are invalid, so they can be corrected', function (): void {
+    ['action' => $action] = proposeInChat($this->owner, $this->conversationId, 'create-project', ['name' => 'Landing']);
+
+    auth()->forgetGuards();
+    $this->actingAs($this->owner)->postJson(route('ai.pending-actions.confirm', $action['id']), [
+        'conversation_id' => $this->conversationId,
+        'values' => ['name' => 'Landing', 'domain' => '', 'usages' => ['visitors']],
+    ])->assertOk()->assertJsonPath('status', 'pending')->assertJsonPath('message', fn (string $message): bool => str_starts_with($message, 'Invalid arguments: '));
+
+    $this->postJson(route('ai.pending-actions.confirm', $action['id']), [
+        'conversation_id' => $this->conversationId,
+        'values' => ['name' => 'Landing', 'domain' => 'landing.example.com', 'usages' => ['visitors']],
+    ])->assertOk()->assertJsonPath('status', 'done');
+
+    expect(Project::query()->where('name', 'Landing')->exists())->toBeTrue();
+});
+
+it('states on the card fields when an action applies to all projects', function (): void {
+    $campaign = collect(proposeInChat($this->owner, $this->conversationId, 'create-campaign', ['name' => 'Sale'])['action']['fields'])->keyBy('key');
+    $invite = collect(proposeInChat($this->owner, $this->conversationId, 'invite-team-member', ['email' => 'new@example.com', 'role' => 'viewer'])['action']['fields'])->keyBy('key');
+
+    expect($campaign['project_id']['value'])->toBe(0)
+        ->and($campaign['project_id']['options'][0])->toBe(['value' => 0, 'label' => 'All projects'])
+        ->and($invite['project_ids']['hint'])->toBe('None ticked: access to all projects.');
+});
+
+it('offers the model the writing tools without required parameters', function (): void {
+    $tool = chatTools($this->owner, $this->conversationId)['create-project'];
+
+    expect(JsonSchema::object(fn ($schema): array => $tool->schema($schema))->toArray())->not->toHaveKey('required');
 });

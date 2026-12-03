@@ -168,6 +168,8 @@
                             </select>
                         </template>
 
+                        <p x-show="field.hint" class="text-xs opacity-70" x-text="field.hint"></p>
+
                         <template x-if="field.type === 'multi'">
                             <div class="flex flex-wrap gap-x-4 gap-y-1">
                                 <template x-for="option in field.options ?? []" :key="option.value">

@@ -20,7 +20,7 @@ use Laravel\Mcp\Server\Tool as McpTool;
  * tool still validates everything when the form is submitted.
  *
  * @phpstan-type Option array{value: int|string, label: string}
- * @phpstan-type Field array{key: string, label: string, type: string, value: mixed, display: string, required: bool, stored: mixed, options?: list<Option>}
+ * @phpstan-type Field array{key: string, label: string, type: string, value: mixed, display: string, required: bool, stored: mixed, hint?: string, options?: list<Option>}
  */
 class McpChangeFormFields
 {
@@ -62,6 +62,11 @@ class McpChangeFormFields
             $stored = $current[$key] ?? null;
             $value = $proposed ? $arguments[$key] : $stored;
 
+            // An omitted scope runs for all projects, so the form must say so instead of looking unset.
+            if ($key === 'project_id' && $value === null && in_array($tool->name(), self::ALL_PROJECTS_TOOLS, true)) {
+                $value = 0;
+            }
+
             if ($options !== null && $value !== null) {
                 $value = $this->matchOptions($key, $value, $options, strict: $type === 'fixed' || in_array($key, ['project_id', 'project_ids'], true));
             }
@@ -78,6 +83,10 @@ class McpChangeFormFields
 
             if ($options !== null && $type !== 'fixed') {
                 $field['options'] = $options;
+            }
+
+            if ($key === 'project_ids') {
+                $field['hint'] = 'None ticked: access to all projects.';
             }
 
             $fields[] = $field;

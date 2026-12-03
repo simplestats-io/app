@@ -56,6 +56,9 @@ class AiPendingActionService
 
     private const string ALL_PROJECTS = 'all';
 
+    /** The prefix of every writing tool's validation error. */
+    private const string INVALID_INPUT = 'Invalid arguments: ';
+
     public const array TITLES = [
         'create-campaign' => 'Create campaign',
         'update-campaign' => 'Update campaign',
@@ -96,6 +99,8 @@ class AiPendingActionService
      */
     private array $proposed = [];
 
+    public function __construct(private readonly McpChangeFormFields $fields) {}
+
     /**
      * Viewers only read, so the writing tools are not offered to them at all. The
      * finer checks (admin-only tools, project access, plan limits) stay in the tools.
@@ -121,6 +126,7 @@ class AiPendingActionService
             'id' => (string) Str::uuid(),
             'title' => self::TITLES[$tool->name()] ?? Str::headline($tool->name()),
             'details' => $this->details($tool->name(), $arguments),
+            'fields' => $this->fields->describe($tool, $arguments),
             'proposed_at' => now()->toIso8601String(),
         ];
         $indexKey = self::CACHE_PREFIX.'conversation:'.$conversationId;
@@ -147,8 +153,8 @@ class AiPendingActionService
 
         return [
             'status' => 'awaiting_user_confirmation',
-            'action' => Arr::except($action, 'id'),
-            'note' => 'Nothing has been changed yet. The user now sees this action as a card with Confirm and Cancel buttons in the chat. Ask them to review and confirm it there, and never say it is done: you will see the outcome in the conversation once they decide.',
+            'action' => Arr::except($action, ['id', 'fields']),
+            'note' => 'Nothing has been changed yet. The user now sees this action as a card with input fields and Confirm and Cancel buttons in the chat, where they fill in missing values and may change the proposed ones. Ask them to review and confirm it there, and never say it is done: you will see the outcome in the conversation once they decide.',
         ];
     }
 
@@ -164,7 +170,7 @@ class AiPendingActionService
      * The cards only live in the panel, so a reload or a fresh panel asks for the
      * still open actions of the conversation again.
      *
-     * @return list<array{id: string, title: string, details: list<array{label: string, value: string}>, proposed_at: string}>
+     * @return list<array{id: string, title: string, details: list<array{label: string, value: string}>, fields: list<array<string, mixed>>, proposed_at: string}>
      */
     public function openFor(string $conversationId, User $user): array
     {
@@ -173,28 +179,59 @@ class AiPendingActionService
             ->filter(fn (mixed $pending): bool => is_array($pending)
                 && $pending['user_id'] === $user->id
                 && $pending['team_id'] === AppHelper::getTeamId()
-                && $pending['conversation_id'] === $conversationId)
-            ->map(fn (array $pending): array => Arr::only($pending, ['id', 'title', 'details', 'proposed_at']))
+                && $pending['conversation_id'] === $conversationId
+                && ! Cache::has(self::CACHE_PREFIX.$pending['id'].':claimed'))
+            ->map(fn (array $pending): array => Arr::only($pending, ['id', 'title', 'details', 'fields', 'proposed_at']))
             ->values()
             ->all();
     }
 
     /**
+     * With values the card's entries replace the proposed arguments, read like the
+     * MCP chat form (McpChangeFormFields::apply). A refused change leaves the card
+     * open, so the person can correct the fields and confirm again.
+     *
+     * @param  array<string, mixed>|null  $values
      * @return array{status: string, message: string, api_token?: string}
      */
-    public function confirm(string $actionId, string $conversationId, User $user): array
+    public function confirm(string $actionId, string $conversationId, User $user, ?array $values = null): array
     {
         $pending = $this->claim($actionId, $conversationId, $user);
-        $response = $this->execute($pending['tool'], $pending['arguments']);
+
+        try {
+            // The subject is fixed on the card: losing access to it cannot be corrected there.
+            $this->ensureSubjectsAccessible($pending);
+        } catch (ValidationException $e) {
+            return $this->fail($actionId, $conversationId, $user, $pending['title'], collect($e->errors())->flatten()->implode(' '));
+        }
+
+        try {
+            if ($values !== null && isset($pending['fields'])) {
+                $pending['arguments'] = $this->fields->apply($pending['fields'], $values);
+                $pending['details'] = $this->details(resolve($pending['tool'])->name(), $pending['arguments']);
+            }
+
+            $response = $this->execute($pending['tool'], $pending['arguments']);
+        } catch (ValidationException $e) {
+            $response = McpResponse::error(self::INVALID_INPUT.collect($e->errors())->flatten()->implode(' '));
+        }
+
         $structured = $response instanceof ResponseFactory ? $response->getStructuredContent() : null;
 
         if ($structured === null) {
             $error = $response instanceof McpResponse ? (string) $response->content() : 'The change could not be completed.';
-            $this->appendOutcome($conversationId, $user, "**Could not complete:** {$pending['title']}. {$error}");
 
-            return ['status' => 'failed', 'message' => $error];
+            // Invalid input can be corrected on the card; a refusal of role, access or plan cannot.
+            if (Str::startsWith($error, self::INVALID_INPUT)) {
+                $this->release($actionId);
+
+                return ['status' => 'pending', 'message' => $error];
+            }
+
+            return $this->fail($actionId, $conversationId, $user, $pending['title'], $error);
         }
 
+        Cache::forget(self::CACHE_PREFIX.$actionId);
         $this->appendOutcome($conversationId, $user, "**Confirmed and done:** {$pending['title']}\n".$this->detailList($pending['details']));
 
         // The token of a new project is shown in the card only: it must neither be
@@ -209,6 +246,7 @@ class AiPendingActionService
     public function cancel(string $actionId, string $conversationId, User $user): void
     {
         $pending = $this->claim($actionId, $conversationId, $user);
+        Cache::forget(self::CACHE_PREFIX.$actionId);
 
         $this->appendOutcome($conversationId, $user, "**Cancelled:** {$pending['title']}. Nothing was changed.");
     }
@@ -235,9 +273,44 @@ class AiPendingActionService
 
         // add() is atomic, so two concurrent confirms cannot both pass.
         abort_unless(Cache::add(self::CACHE_PREFIX.$actionId.':claimed', true, self::TTL_SECONDS), 404, 'This action was already handled.');
-        Cache::forget(self::CACHE_PREFIX.$actionId);
 
         return $pending;
+    }
+
+    /**
+     * @return array{status: string, message: string}
+     */
+    private function fail(string $actionId, string $conversationId, User $user, string $title, string $error): array
+    {
+        Cache::forget(self::CACHE_PREFIX.$actionId);
+        $this->appendOutcome($conversationId, $user, "**Could not complete:** {$title}. {$error}");
+
+        return ['status' => 'failed', 'message' => $error];
+    }
+
+    /**
+     * @param  array<string, mixed>  $pending
+     *
+     * @throws ValidationException
+     */
+    private function ensureSubjectsAccessible(array $pending): void
+    {
+        /** @var list<array{key: string, type: string, value: mixed}> $fields */
+        $fields = $pending['fields'] ?? [];
+        $subjects = Arr::mapWithKeys(Arr::where($fields, fn (array $field): bool => $field['type'] === 'fixed'), fn (array $field): array => [$field['key'] => $field['value']]);
+
+        if ($subjects !== []) {
+            $this->fields->describe(resolve($pending['tool']), $subjects);
+        }
+    }
+
+    /**
+     * Ends the action once it ran or was cancelled; until then a refused confirm
+     * releases the claim and the card stays open.
+     */
+    private function release(string $actionId): void
+    {
+        Cache::forget(self::CACHE_PREFIX.$actionId.':claimed');
     }
 
     /**
@@ -294,8 +367,8 @@ class AiPendingActionService
      */
     private function details(string $toolName, array $arguments): array
     {
-        if ($toolName === 'record-ad-spend' && blank($arguments['currency'] ?? null)) {
-            $arguments['currency'] = $this->campaign($arguments['campaign_id'] ?? null)->team->currency;
+        if ($toolName === 'record-ad-spend' && blank($arguments['currency'] ?? null) && filled($arguments['campaign_id'] ?? null)) {
+            $arguments['currency'] = $this->campaign($arguments['campaign_id'])->team->currency;
         }
 
         // A missing or null scope runs unrestricted, so the card has to say so instead of dropping the row.
