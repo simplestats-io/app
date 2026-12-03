@@ -18,7 +18,7 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 
-const MCP_WRITE_TOOLS = ['create-campaign', 'create-project', 'invite-team-member', 'record-ad-spend', 'update-ad-spend', 'update-campaign', 'update-project', 'update-team-settings'];
+const MCP_WRITE_TOOLS = ['create-campaign', 'create-project', 'invite-team-member', 'open-change-form', 'submit-change-form', 'record-ad-spend', 'update-ad-spend', 'update-campaign', 'update-project', 'update-team-settings'];
 
 const MCP_USER_TOOLS = ['create-project', 'get-team', 'invite-team-member', 'list-projects', 'list-team-members', 'update-project', 'update-team-settings'];
 

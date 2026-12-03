@@ -393,6 +393,6 @@ it('marks only the managing tools as writing', function (): void {
     $tools = collect(campaignToolList())->mapWithKeys(fn (array $tool): array => [$tool['name'] => $tool['annotations']['readOnlyHint'] ?? null]);
 
     expect($tools->filter(fn (?bool $readOnly): bool => $readOnly === false)->keys()->sort()->values()->all())
-        ->toBe(['create-campaign', 'create-project', 'invite-team-member', 'record-ad-spend', 'update-ad-spend', 'update-campaign', 'update-project', 'update-team-settings'])
+        ->toBe(['create-campaign', 'create-project', 'invite-team-member', 'record-ad-spend', 'submit-change-form', 'update-ad-spend', 'update-campaign', 'update-project', 'update-team-settings'])
         ->and($tools->reject(fn (?bool $readOnly): bool => $readOnly === false)->every(fn (?bool $readOnly): bool => $readOnly === true))->toBeTrue();
 });

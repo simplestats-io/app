@@ -23,7 +23,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Models\Conversation;
-use Laravel\Mcp\Request as McpRequest;
 use Laravel\Mcp\Response as McpResponse;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Tool as McpTool;
@@ -57,7 +56,7 @@ class AiPendingActionService
 
     private const string ALL_PROJECTS = 'all';
 
-    private const array TITLES = [
+    public const array TITLES = [
         'create-campaign' => 'Create campaign',
         'update-campaign' => 'Update campaign',
         'record-ad-spend' => 'Record ad spend',
@@ -68,7 +67,7 @@ class AiPendingActionService
         'invite-team-member' => 'Invite team member',
     ];
 
-    private const array LABELS = [
+    public const array LABELS = [
         'campaign_id' => 'Campaign',
         'ad_spend_id' => 'Ad spend entry',
         'project_id' => 'Project',
@@ -82,6 +81,7 @@ class AiPendingActionService
         'currency' => 'Currency',
         'starts_on' => 'From',
         'ends_on' => 'To',
+        'utm_source' => 'utm_source',
         'timezone' => 'Timezone',
         'email' => 'Email',
         'role' => 'Role',
@@ -244,16 +244,9 @@ class AiPendingActionService
      * @param  class-string<McpTool>  $toolClass
      * @param  array<string, mixed>  $arguments
      */
-    private function execute(string $toolClass, array $arguments): mixed
+    private function execute(string $toolClass, array $arguments): McpResponse|ResponseFactory
     {
-        $container = app();
-        $container->instance(McpRequest::class, new McpRequest($arguments));
-
-        try {
-            return $container->call([resolve($toolClass), 'handle']);
-        } finally {
-            $container->forgetInstance(McpRequest::class);
-        }
+        return resolve(McpToolRunner::class)->run(resolve($toolClass), $arguments);
     }
 
     /**
