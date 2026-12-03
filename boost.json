@@ -22,6 +22,7 @@
         "pulse-development",
         "socialite-development",
         "tailwindcss-development",
-        "inertia-vue-development"
+        "inertia-vue-development",
+        "release"
     ]
 }
