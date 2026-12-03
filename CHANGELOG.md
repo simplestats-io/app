@@ -2,6 +2,18 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.23.0 - 2026-12-03
+
+### Added
+
+- **Input fields on the Ask AI confirmation card:** when the assistant proposes a change (a campaign, ad spend, a project, team settings or an invitation), the card now shows real input fields: selects for projects and campaigns, checkboxes for tracked usages and flags, and the stored values for updates. You can fill in what is missing and change the proposed values before confirming, so the assistant no longer has to ask for every detail first. Invalid entries keep the card open for correction.
+
+### Changed
+
+- Cards and chat forms state "All projects" when a campaign or an invitation is not limited to selected projects.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.22.0...v7.23.0
+
 ## v7.22.0 - 2026-12-03
 
 ### Added
