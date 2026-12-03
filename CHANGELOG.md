@@ -2,6 +2,14 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.22.0 - 2026-12-03
+
+### Added
+
+- **Forms in the chat of MCP clients:** when you ask Claude (or another MCP client that supports MCP Apps) to create a campaign, record ad spend, update a project or change team settings and details are missing, it now opens a real form right in the chat instead of asking for each value. Projects and campaigns are offered as selects, tracked usages and flags as checkboxes, and updates show the stored values. Nothing changes until you submit the form, and the change is checked against your role and project access as before. Requires a connection with "Also allow changes".
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.21.0...v7.22.0
+
 ## v7.21.0 - 2026-12-03
 
 ### Changed
