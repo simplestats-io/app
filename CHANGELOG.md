@@ -2,6 +2,24 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.21.0 - 2026-12-03
+
+### Changed
+
+- The dashboard loads several times faster on long ranges when the aggregation cache is not filled yet. The main KPI query was rebuilt for that.
+- The breakdown cards (referrers, UTM values, entry pages, locations, devices) read visitors from a new covering index on `stats_visitors`, for a single project and for "All projects".
+- Autovacuum of `stats_visitors` now starts after a fixed number of inserts, so the dashboard queries stay fast on large tables.
+
+### Fixed
+
+- Hour ranges longer than 24 hours mixed up the same hour of different days. A migration clears the cached hour values, they refill with the correct numbers.
+
+### Upgrade notes
+
+- `php artisan migrate` builds a new index on `stats_visitors` and vacuums the table afterwards. Writes are not blocked. On large installations this takes a few minutes once and needs free disk space of up to the size of the `stats_visitors` table.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.20.0...v7.21.0
+
 ## v7.20.0 - 2026-12-03
 
 ### Added
