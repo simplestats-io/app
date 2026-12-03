@@ -239,6 +239,34 @@ it('normalises a quarterly subscription to net/3 in the per-dimension MRR snapsh
         ->and((float) $row['mrr'])->toBe(30.0);
 });
 
+it('counts the visitors of every project of the team on "all projects" and no foreign ones', function (): void {
+    $otherProject = Project::factory()->create(['team_id' => $this->team->id]);
+
+    $foreignOwner = User::factory()->withPersonalTeam()->create();
+    $foreignTeam = $foreignOwner->currentTeam;
+    auth()->setUser($foreignOwner);
+    Context::add('team_id', $foreignTeam->id);
+    $foreignProject = Project::factory()->create(['team_id' => $foreignTeam->id]);
+    auth()->setUser($this->user);
+    Context::add('team_id', $this->team->id);
+
+    $sourceId = makeSource($this->team->id, 'newsletter');
+    insertSourceVisitors($this->team->id, $this->pid, $sourceId, '2026-03-30 12:00:00', 2);
+    insertSourceVisitors($this->team->id, $otherProject->id, $sourceId, '2026-03-30 12:00:00', 3);
+    insertSourceVisitors($foreignTeam->id, $foreignProject->id, $sourceId, '2026-03-30 12:00:00', 4);
+
+    $filter = new StatsFilterDto(
+        projectId: StatsFilterDto::TRACK_ALL, rangeAmount: 1, rangeType: StatsRangeType::DAY,
+        rangeStart: CarbonImmutable::parse('2026-03-30'), comparison: '0',
+    );
+
+    $row = resolve(StatsAggregationsService::class)
+        ->getAggregatedGroupedData($filter, 'track_source', 'visitors', 10)
+        ->firstWhere('name', 'newsletter');
+
+    expect((int) $row['visitors'])->toBe(5);
+});
+
 it('omits MRR columns by default so the response stays backward compatible', function (): void {
     $sourceId = makeSource($this->team->id, 'newsletter');
     insertSourceVisitors($this->team->id, $this->pid, $sourceId, '2026-03-30 12:00:00', 3);

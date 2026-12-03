@@ -136,7 +136,7 @@ class StatsAggregationsGroupedSqlBuilder extends BaseSqlBuilder
                     COUNT(*) FILTER (WHERE vv.views = 1) AS bounces
                 FROM stats_visitors stats
                 ".StatsAggregationsSqlBuilder::viewsJoin()."
-                WHERE :projectCondition AND stats.time >= ':startDateStart' AND stats.time <= ':endDateEnd' :trackingCondition :eventConditionVisitor :propertyConditionVisitor :cohortConditionVisitor
+                WHERE :visitorsProjectCondition AND stats.time >= ':startDateStart' AND stats.time <= ':endDateEnd' :trackingCondition :eventConditionVisitor :propertyConditionVisitor :cohortConditionVisitor
                 GROUP BY type_id
             )";
         }
@@ -144,7 +144,7 @@ class StatsAggregationsGroupedSqlBuilder extends BaseSqlBuilder
         return "lt_visitors AS (
             SELECT COALESCE(stats.$this->statsDBType, $this->typeIdFallback) as type_id, COUNT(*) as count
             FROM stats_visitors stats
-            WHERE :projectCondition AND stats.time >= ':startDateStart' AND stats.time <= ':endDateEnd' :trackingCondition :eventConditionVisitor :propertyConditionVisitor :cohortConditionVisitor
+            WHERE :visitorsProjectCondition AND stats.time >= ':startDateStart' AND stats.time <= ':endDateEnd' :trackingCondition :eventConditionVisitor :propertyConditionVisitor :cohortConditionVisitor
             GROUP BY type_id
         )";
     }

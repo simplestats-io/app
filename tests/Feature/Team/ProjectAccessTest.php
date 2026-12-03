@@ -241,6 +241,32 @@ it('keeps the team-wide queries of unrestricted members unchanged', function ():
         ->not->toContain('FALSE');
 });
 
+it('names only the projects of the own team for the visitor scan of "all"', function (): void {
+    $foreignOwner = User::factory()->withPersonalTeam()->create();
+    projectAccessActAs($foreignOwner);
+    Project::factory()->create(['team_id' => $foreignOwner->currentTeam->id]);
+
+    projectAccessActAs($this->owner);
+    Context::add('team_id', $this->team->id);
+
+    $builder = resolve(StatsFilterConditionsBuilder::class);
+    $single = $builder->build(projectAccessFilter($this->projectA->id), withVisitorsProjectCondition: true);
+
+    expect($builder->build(projectAccessFilter(0), withVisitorsProjectCondition: true)['visitorsProjectCondition'])
+        ->toContain("stats.project_id IN ({$this->projectA->id},{$this->projectB->id})")
+        ->and($single['visitorsProjectCondition'])->toBe($single['projectCondition'])
+        ->and($builder->build(projectAccessFilter(0)))->not->toHaveKey('visitorsProjectCondition');
+});
+
+it('adds no further project list to the visitor scan of a restricted member', function (): void {
+    projectAccessActAs($this->member);
+    Context::add('team_id', $this->team->id);
+
+    $conditions = resolve(StatsFilterConditionsBuilder::class)->build(projectAccessFilter(0), withVisitorsProjectCondition: true);
+
+    expect($conditions['visitorsProjectCondition'])->toBe($conditions['projectCondition']);
+});
+
 it('never shares or stores the cached "all" aggregate of a restricted member', function (): void {
     Context::add('team_id', $this->team->id);
     $ownerHash = projectAccessFilter(0)->makeHash();

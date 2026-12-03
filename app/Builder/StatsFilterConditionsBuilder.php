@@ -6,6 +6,7 @@ use App\DTOs\StatsFilterDto;
 use App\Enums\StatsRangeType;
 use App\Helpers\AppHelper;
 use App\Models\Campaign;
+use App\Models\Project;
 use App\Models\StatsCustomPropertyValue;
 use App\Services\StatsCustomPropertyService;
 
@@ -23,7 +24,7 @@ class StatsFilterConditionsBuilder
     /**
      * @return array<string, mixed>
      */
-    public function build(StatsFilterDto $filters): array
+    public function build(StatsFilterDto $filters, bool $withVisitorsProjectCondition = false): array
     {
         $conditions = StatsRangeType::conditions($filters->rangeStart, $filters->rangeAmount)[$filters->rangeType->value];
 
@@ -50,6 +51,15 @@ class StatsFilterConditionsBuilder
         // stats_visitor_views carries copies of team_id/project_id/time, repeating the scope on
         // them lets the planner range-scan that table instead of probing it once per visitor.
         $conditions['viewsProjectCondition'] = str_replace('stats.', 'vv.', $conditions['projectCondition']);
+        // The dimensions index of stats_visitors leads with (team_id, project_id, time). Without
+        // a project it cannot range-scan by time, so "all projects" names the team's projects.
+        // On request only: the list costs a query, and most consumers never scan visitors that way.
+        if ($withVisitorsProjectCondition) {
+            $conditions['visitorsProjectCondition'] = $conditions['projectCondition'];
+            if (empty($filters->projectId) && $accessibleProjectIds === null) {
+                $conditions['visitorsProjectCondition'] .= $this->teamProjectsCondition();
+            }
+        }
 
         $trackingCondition = '';
 
@@ -229,5 +239,16 @@ class StatsFilterConditionsBuilder
         $conditions['trackingVisitorJoinConditions'] = 'RIGHT JOIN stats_visitors sv ON sv.id = stats.stats_visitor_id AND sv.project_id = stats.project_id'.$visitorEntityConditions;
 
         return $conditions;
+    }
+
+    /**
+     * Matches every visitor of the team: project_id is NOT NULL, its foreign key cascades
+     * and a visitor carries the team of its project.
+     */
+    private function teamProjectsCondition(): string
+    {
+        $projectIds = Project::query()->where('team_id', AppHelper::getTeamId())->orderBy('id')->pluck('id');
+
+        return $projectIds->isEmpty() ? '' : ' AND stats.project_id IN ('.$projectIds->implode(',').') ';
     }
 }

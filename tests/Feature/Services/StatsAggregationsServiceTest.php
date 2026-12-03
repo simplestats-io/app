@@ -315,6 +315,50 @@ it('detects and fills gaps in hourly aggregation data', function (): void {
         ->and($data->sum('pd_visitor'))->toBe(31);
 });
 
+it('keeps the same hour of different days in separate buckets', function (): void {
+    $sourceId = DB::table('stats_track_sources')->insertGetId([
+        'team_id' => $this->team->id,
+        'name' => 'newsletter',
+        'created_at' => '2026-03-28 12:00:00',
+        'updated_at' => '2026-03-28 12:00:00',
+    ]);
+
+    foreach (['2026-03-29 10:15:00' => 3, '2026-03-30 10:15:00' => 5] as $time => $count) {
+        for ($i = 0; $i < $count; $i++) {
+            DB::table('stats_visitors')->insert([
+                'team_id' => $this->team->id,
+                'project_id' => $this->pid,
+                'visitor_hash' => Str::uuid()->toString(),
+                'stats_track_source_id' => $sourceId,
+                'time' => $time,
+                'time_utc' => $time,
+            ]);
+        }
+    }
+    insertVisitors($this->team->id, $this->pid, ['2026-03-29 10:45:00' => 1, '2026-03-30 10:45:00' => 1]);
+
+    $filters = fn (array $extra = []): StatsFilterDto => new StatsFilterDto(...array_merge([
+        'projectId' => $this->pid,
+        'rangeAmount' => 30,
+        'rangeType' => StatsRangeType::HOUR,
+        'rangeStart' => CarbonImmutable::parse('2026-03-30 13:30:00'),
+        'comparison' => '0',
+    ], $extra));
+
+    $service = resolve(StatsAggregationsService::class);
+    $unfiltered = $service->getAggregatedData($filters());
+    $filtered = $service->getAggregatedData($filters(['trackSource' => $sourceId]));
+
+    expect($unfiltered)->toHaveCount(30)
+        ->and($unfiltered['2026-03-29 10:00']['pd_visitor'])->toBe(4)
+        ->and($unfiltered['2026-03-30 10:00']['pd_visitor'])->toBe(6)
+        ->and($unfiltered->sum('pd_visitor'))->toBe(10)
+        ->and($filtered)->toHaveCount(30)
+        ->and($filtered['2026-03-29 10:00']['pd_visitor'])->toBe(3)
+        ->and($filtered['2026-03-30 10:00']['pd_visitor'])->toBe(5)
+        ->and($filtered->sum('pd_visitor'))->toBe(8);
+});
+
 it('detects and fills gaps in monthly aggregation data', function (): void {
     insertVisitors($this->team->id, $this->pid, [
         '2026-01-15' => 10,

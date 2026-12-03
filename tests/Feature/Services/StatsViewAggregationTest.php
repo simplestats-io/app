@@ -114,6 +114,30 @@ it('computes views, viewers and bounces per bucket from the raw tables', functio
     expect(viewKeys($row))->toBe(['pd_visitor' => 3, 'pd_view' => 4, 'pd_viewer' => 2, 'pd_bounce' => 1]);
 });
 
+it('keeps unfiltered views apart per day, project and team', function (): void {
+    $otherProject = Project::factory()->create(['team_id' => $this->team->id]);
+    viewVisitor($this->project, 'today', $this->now);
+    viewVisitor($this->project, 'yesterday', '2026-06-13 09:00:00');
+    viewVisitor($otherProject, 'other', $this->now);
+    ingestViews($this->ingest, $this->project, ['today' => ['/' => 1], 'yesterday' => ['/' => 2, '/docs' => 3]]);
+    ingestViews($this->ingest, $otherProject, ['other' => ['/' => 4]]);
+
+    // Written directly: saving through the model would force the current team onto the row.
+    $foreignTeam = User::factory()->withPersonalTeam()->create()->currentTeam;
+    $foreignProject = Project::factory()->create(['team_id' => $foreignTeam->id]);
+    $foreignScope = ['team_id' => $foreignTeam->id, 'project_id' => $foreignProject->id, 'time' => $this->now];
+    $foreignVisitorId = DB::table('stats_visitors')->insertGetId([...$foreignScope, 'visitor_hash' => 'foreign', 'time_utc' => $this->now]);
+    DB::table('stats_visitor_views')->insert([...$foreignScope, 'stats_visitor_id' => $foreignVisitorId, 'last_viewed_at' => $this->now, 'views' => 9]);
+    StatsAggregation::query()->delete();
+
+    $project = $this->service->getAggregatedData(($this->dayFilter)(['rangeAmount' => 2]));
+    $team = $this->service->getAggregatedData(($this->dayFilter)(['rangeAmount' => 2, 'projectId' => StatsFilterDto::TRACK_ALL]));
+
+    expect(viewKeys($project['2026-06-14']))->toBe(['pd_visitor' => 1, 'pd_view' => 1, 'pd_viewer' => 1, 'pd_bounce' => 1])
+        ->and(viewKeys($project['2026-06-13']))->toBe(['pd_visitor' => 1, 'pd_view' => 5, 'pd_viewer' => 1, 'pd_bounce' => 0])
+        ->and(viewKeys($team['2026-06-14']))->toBe(['pd_visitor' => 2, 'pd_view' => 5, 'pd_viewer' => 2, 'pd_bounce' => 1]);
+});
+
 it('increments cached buckets to the same values a recomputation yields, across bounce transitions', function (): void {
     viewVisitor($this->project, 'a', $this->now);
     viewVisitor($this->project, 'b', $this->now, 'Safari');
@@ -203,6 +227,22 @@ it('adds view columns to the stats groups only once the scope has recent views',
     $chrome = $this->service->getAggregatedGroupedData($filter, 'device_browser', 'views', 10, withViews: true)->firstWhere('name', 'Chrome');
     expect(Arr::only($chrome, ['visitors', 'views', 'viewers', 'bounces', 'vpv', 'bounce_rate']))
         ->toBe(['visitors' => 2, 'views' => 4, 'viewers' => 2, 'bounces' => 1, 'vpv' => 2.0, 'bounce_rate' => 50.0]);
+});
+
+it('sums the views of every project of the team in the stats groups of "all projects"', function (): void {
+    $otherProject = Project::factory()->create(['team_id' => $this->team->id]);
+    viewVisitor($this->project, 'a', $this->now);
+    viewVisitor($otherProject, 'b', $this->now);
+    viewVisitor($otherProject, 'no-views', $this->now);
+    ingestViews($this->ingest, $this->project, ['a' => ['/' => 1]]);
+    ingestViews($this->ingest, $otherProject, ['b' => ['/' => 3]]);
+
+    $chrome = $this->service
+        ->getAggregatedGroupedData(($this->dayFilter)(['projectId' => StatsFilterDto::TRACK_ALL]), 'device_browser', 'views', 10, withViews: true)
+        ->firstWhere('name', 'Chrome');
+
+    expect(Arr::only($chrome, ['visitors', 'views', 'viewers', 'bounces']))
+        ->toBe(['visitors' => 3, 'views' => 4, 'viewers' => 2, 'bounces' => 1]);
 });
 
 it('stops showing view columns once the last view is older than the visibility window', function (): void {

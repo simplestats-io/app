@@ -123,7 +123,7 @@ class StatsAggregationsService
             )->build();
         }
 
-        $filterConditions = $this->getFilterConditions($filters);
+        $filterConditions = $this->filterConditionsBuilder->build($filters, withVisitorsProjectCondition: true);
 
         if ($withRetention) {
             $filterConditions['nowCap'] = now()->format(StatsRangeType::DATE_FORMAT);
@@ -503,6 +503,7 @@ class StatsAggregationsService
         $builder = new StatsAggregationsSqlBuilder(
             $this->getTrackablePersonByProject(Project::find($projectId)),
             seedLtBaseline: $baselineSeed !== null,
+            visitorsFiltered: $this->visitorsAreFiltered($filterConditions),
         );
 
         $sql = strtr($builder->build(), $this->formatFilter($filterConditions));
@@ -512,6 +513,15 @@ class StatsAggregationsService
         $this->applyContinuousLTAggregation($dataArray, $baselineSeed ?? []);
 
         return $this->formatAggregatedData(collect($dataArray));
+    }
+
+    /**
+     * @param  array<string, mixed>  $filterConditions
+     */
+    private function visitorsAreFiltered(array $filterConditions): bool
+    {
+        return collect(StatsAggregationsSqlBuilder::VISITOR_FILTERS)
+            ->contains(fn (string $key): bool => filled($filterConditions[$key] ?? null));
     }
 
     /**
