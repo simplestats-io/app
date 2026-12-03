@@ -2,6 +2,17 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.20.0 - 2026-12-03
+
+### Added
+
+- Laravel Go client: the official client for apps on [Laravel Go](https://laravel.com/go) is released as [`github.com/simplestats-io/laravel-go-client`](https://github.com/simplestats-io/laravel-go-client) v1.0.0. It tracks visitors, registrations, logins, payments, page views, custom events and custom properties and sends them to the same API as the PHP and Rust clients.
+- Docs page [Laravel Go](https://simplestats.io/docs/laravel-go.html) with setup, payments, logins, custom events and properties.
+- Landing page `/laravel-go-analytics` with translations (SaaS only, self-hosted builds do not serve it).
+- Docs: how to keep a custom payment model in sync on refunds.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.19.2...v7.20.0
+
 ## v7.19.2 - 2026-12-02
 
 ### Security
