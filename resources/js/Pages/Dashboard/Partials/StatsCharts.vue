@@ -12,6 +12,7 @@ const props = defineProps({
     mrrSeries: {type: Array, default: null},
     mrrSeriesPrev: {type: Array, default: null},
     campaignSummary: {type: Object, default: null},
+    linkable: {type: Boolean, default: true},
 });
 
 const {
@@ -103,6 +104,7 @@ const overviewRows = overviewSections.reduce((rows, section) => {
                         :key="kpi.key"
                         :kpi="kpi"
                         :filters="filters"
+                        :linkable="linkable"
                     />
                 </div>
             </section>

@@ -12,6 +12,8 @@ import ArrowTrendingUpIcon from "bootstrap-icons/icons/arrow-up-right.svg?compon
 const props = defineProps({
     kpi: Object,
     filters: Object,
+    // Shared dashboards show the tiles without the drill-down into the metric detail view.
+    linkable: {type: Boolean, default: true},
 });
 
 const hasDelta = computed(() => props.kpi.delta !== 0);
@@ -33,10 +35,12 @@ const numberFractionDigits = computed(() => props.kpi.decimals ?? (props.kpi.ind
 </script>
 
 <template>
-    <Link
-        :href="route('dashboard.metric', { kpi: kpi.key, ...filters })"
-        preserve-scroll
-        class="block @container bg-white dark:bg-dark-800 border rounded-md hover:border-blue-400 transition-colors"
+    <component
+        :is="linkable ? Link : 'div'"
+        :href="linkable ? route('dashboard.metric', { kpi: kpi.key, ...filters }) : undefined"
+        :preserve-scroll="linkable || undefined"
+        class="block @container bg-white dark:bg-dark-800 border rounded-md transition-colors"
+        :class="{'hover:border-blue-400': linkable}"
     >
         <div class="px-3 pt-3">
             <div>
@@ -75,5 +79,5 @@ const numberFractionDigits = computed(() => props.kpi.decimals ?? (props.kpi.ind
             :clickable="false"
             :max-x-labels="4"
         />
-    </Link>
+    </component>
 </template>

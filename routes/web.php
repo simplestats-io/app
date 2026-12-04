@@ -30,6 +30,7 @@ use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SetupInstallController;
 use App\Http\Controllers\SetupProjectController;
 use App\Http\Controllers\SetupTeamController;
+use App\Http\Controllers\ShareLinkController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\TeamAiSettingsController;
 use App\Http\Controllers\TeamController;
@@ -108,6 +109,7 @@ Route::middleware('signed')->group(function (): void {
     Route::get('/lifecycle-mails/{lifecycleMail}/click', [LifecycleMailClickController::class, 'show'])->whereUuid('lifecycleMail')->name('lifecycle-mails.click');
 });
 Route::get('/changelog', [ChangelogController::class, 'index'])->name('changelog');
+Route::get('/share/{token}', [ShareLinkController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:share-link')->name('share-links.show');
 
 // Blog (not localized)
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
@@ -196,6 +198,8 @@ Route::middleware([
 
     // Projects
     Route::resource('projects', ProjectController::class)->except(['edit', 'create']);
+    Route::post('projects/{project}/share-links', [ShareLinkController::class, 'store'])->name('projects.share-links.store');
+    Route::delete('share-links/{shareLink}', [ShareLinkController::class, 'destroy'])->name('share-links.destroy');
     Route::get('projects/{project}/token-view', [ProjectController::class, 'tokenView'])->name('projects.token-view');
     Route::get('projects/{project}/token-regenerate', [ProjectController::class, 'tokenRegenerate'])->name('projects.token-regenerate');
     Route::put('projects/{project}/user-link-url', [ProjectController::class, 'updateUserLinkUrl'])->name('projects.user-link-url.update');

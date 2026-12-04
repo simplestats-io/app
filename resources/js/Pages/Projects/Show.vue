@@ -5,6 +5,7 @@ import DeleteProjectForm from '@/Pages/Projects/Partials/DeleteProjectForm.vue';
 import SectionBorder from '@/Components/SectionBorder.vue';
 import UpdateProjectForm from '@/Pages/Projects/Partials/UpdateProjectForm.vue';
 import SearchConsoleForm from '@/Pages/Projects/Partials/SearchConsoleForm.vue';
+import ShareLinksForm from '@/Pages/Projects/Partials/ShareLinksForm.vue';
 import ActionSection from "@/Components/ActionSection.vue";
 import {copyToClipboard} from "@/Helpers/ClipboardHelpers.js";
 import DangerButton from "@/Components/DangerButton.vue";
@@ -26,6 +27,7 @@ defineProps({
     flags: Object,
     searchConsole: Object,
     gscSites: Object,
+    shareLinks: Array,
 });
 
 const page = usePage();
@@ -85,6 +87,12 @@ const regenerateApiToken = () => {
                 <SectionBorder />
 
                 <SearchConsoleForm class="mt-10 sm:mt-0" :project="project" :connection="searchConsole.connection" :reusable-accounts="searchConsole.reusable_accounts" :sites="gscSites" :can-update="permissions.canUpdateProject" />
+            </template>
+
+            <template v-if="permissions.canUpdateProject">
+                <SectionBorder />
+
+                <ShareLinksForm class="mt-10 sm:mt-0" :project="project" :shares="shareLinks" />
             </template>
 
             <div v-if="project.tokens && project.tokens.length > 0">

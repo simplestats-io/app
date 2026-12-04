@@ -25,6 +25,8 @@ return [
         'horizon*',
         'admin*',
         'api*',
+        // the path carries the secret share token
+        'share*',
     ],
 
     /*

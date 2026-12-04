@@ -45,6 +45,9 @@ class RouteServiceProvider extends ServiceProvider
                 : Limit::perMinute(10)->by($request->ip());
         });
 
+        // Public page without login: every view runs the stats queries of the shared project.
+        RateLimiter::for('share-link', fn (Request $request): Limit => Limit::perMinute(30)->by($request->ip()));
+
         // The vendor passkey controller type-hints the package model, whose implicit
         // binding resolves by numeric id and answers a foreign passkey with 403.
         Route::bind('passkey', function (string $value) {

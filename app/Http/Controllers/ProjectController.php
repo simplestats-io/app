@@ -8,6 +8,7 @@ use App\Actions\UpdateProject;
 use App\Http\Requests\ProjectRequest;
 use App\Models\GscConnection;
 use App\Models\Project;
+use App\Models\ShareLink;
 use App\Services\Gsc\GscConnectionService;
 use App\Services\StatsAggregationsService;
 use Closure;
@@ -74,6 +75,15 @@ class ProjectController extends Controller
             'gscSites' => Inertia::defer(fn (): array => $connectedByUser && $canUpdate && $gscConnection->needsSiteSelection()
                 ? $connections->sitesWithSuggestion($gscConnection, $project)
                 : ['sites' => [], 'suggested' => null, 'error' => null]),
+            'shareLinks' => $canUpdate
+                ? $project->shareLinks()->latest()->get()->map(fn (ShareLink $share): array => [
+                    ...$share->only(['uuid', 'show_revenue', 'show_breakdowns', 'created_at']),
+                    // A date in the team timezone, so the badge shows the day that was picked.
+                    'expires_on' => $share->expiresAtUtc()?->setTimezone($project->team->timezone ?: 'UTC')->toDateString(),
+                    'url' => route('share-links.show', $share->token),
+                    'expired' => $share->isExpired(),
+                ])
+                : [],
             'usages' => Project::getUsages(),
             'flags' => Project::getFlags(),
             'permissions' => [
