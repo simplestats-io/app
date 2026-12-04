@@ -25,7 +25,7 @@ const appType = import.meta.env.VITE_APP_TYPE;
                 <slot />
             </div>
         </div>
-        <div class="w-1/2 hidden md:flex items-center" :style="`background: url('${$page.props.branding.app_background}'); background-size: cover;`">
+        <div class="w-1/2 hidden md:flex items-center" style="background: url('/images/side_bg.jpg'); background-size: cover;">
             <div class="mx-auto w-full sm:max-w-lg px-10 xl:px-0">
                 <Testimonials v-if="appType === 'saas'" :testimonials="[selectedTestimonial]" />
             </div>

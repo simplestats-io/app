@@ -31,24 +31,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Branding Settings
-    |--------------------------------------------------------------------------
-    |
-    | Hardcoded on purpose, never read from env: the name and logo are
-    | trademarks (resources/markdown/trademark.md), so changing them is a
-    | source code change, not a setting.
-    |
-    */
-
-    'branding' => [
-        'app_mark' => null,
-        'app_logo' => null,
-        'app_logo_mail' => '/images/logo.png',
-        'app_background' => '/images/side_bg.jpg',
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Auto Subscription Users
     |--------------------------------------------------------------------------
     |
@@ -113,8 +95,10 @@ return [
     | framework needs to place the application's name in a notification or
     | any other location as required by the application or its packages.
     |
-    | Not read from env on purpose, see the branding section. The frontend
-    | counterpart is VITE_APP_NAME in vite.config.js.
+    | Hardcoded on purpose, never read from env: the name and logo are
+    | trademarks (resources/markdown/trademark.md), so changing them is a
+    | source code change, not a setting. The frontend counterpart is
+    | VITE_APP_NAME in vite.config.js.
     |
     */
 

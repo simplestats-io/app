@@ -298,7 +298,7 @@ Legacy compatibility: the `RedirectLegacyIdUrls` middleware 301-redirects old nu
 
 The name and logo are trademarks (`resources/markdown/trademark.md`), modelled on Plausible CE: self-hosters cannot change them through env, only by changing the source code (which the trademark guidelines restrict for distributed or publicly hosted forks).
 
-- `config('app.name')` and `config('app.branding.*')` are hardcoded strings in `config/app.php`, never `env()`. The frontend counterpart `VITE_APP_NAME` is set via `define` in `vite.config.js`. Keep both in sync.
+- `config('app.name')` is a hardcoded string in `config/app.php`, never `env()`. The frontend counterpart `VITE_APP_NAME` is set via `define` in `vite.config.js`. Keep both in sync.
 - Self-hosted report and alert mails include `emails.partials.self-hosted-funding` (cloud funding note with a link to the SaaS, hidden when `APP_TYPE=saas`). New user-facing notification mails should include it too.
 
 ### Enums for Fixed Value Sets
