@@ -2,6 +2,22 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.24.0 - 2026-12-04
+
+### Added
+
+- **Share links:** share a project's stats on a public, read-only page that anyone with the link can open without an account. Create links in the new "Share Dashboard" section of the project page. Visitors, registrations and activity are always included; revenue and the top referrers and countries are optional. Links can get an expiry date and can be revoked at any time. Viewers of the page can switch between a few time ranges. The page is rate limited, not indexed by search engines and shows a small "Powered by" badge.
+
+### Changed
+
+- The unused branding settings and the related Inertia prop were removed. The logo and auth background paths now live in the views.
+
+### Upgrade notes
+
+- Run the migrations (`php artisan migrate`): this release adds the `share_links` table.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.23.0...v7.24.0
+
 ## v7.23.0 - 2026-12-03
 
 ### Added
