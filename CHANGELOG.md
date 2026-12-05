@@ -2,6 +2,17 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.24.2 - 2026-12-05
+
+### Fixed
+
+- Report mails: the name column of the breakdown tables now uses the available width. With fewer tracked metrics (e.g. only visitors) names are shown up to 50 characters instead of being cut at 20.
+- Report mails: page paths are shortened at their start, all other dimensions (campaigns, referrers, countries, ...) at their end, so the distinguishing part stays visible.
+- Report mails: names containing a "|" no longer break the table, and long names wrap on phones instead of widening the table.
+- Payment alert mail: replaced a typographic apostrophe in the heading.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.24.1...v7.24.2
+
 ## v7.24.1 - 2026-12-05
 
 ### Changed
