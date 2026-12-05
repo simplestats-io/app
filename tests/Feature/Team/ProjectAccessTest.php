@@ -7,11 +7,20 @@ use App\DTOs\StatsFilterDto;
 use App\Enums\StatsRangeType;
 use App\Mail\TeamInvitation as TeamInvitationMail;
 use App\Mcp\Servers\SimpleStatsServer;
+use App\Mcp\Tools\GetCampaignPerformance;
+use App\Mcp\Tools\GetGroupedBreakdown;
+use App\Mcp\Tools\GetKpiStats;
+use App\Mcp\Tools\GetRecurringRevenueStats;
+use App\Mcp\Tools\GetRetentionCohorts;
 use App\Mcp\Tools\ListStatsCapabilities;
 use App\Models\Campaign;
 use App\Models\Membership;
 use App\Models\Project;
 use App\Models\StatsAggregation;
+use App\Models\StatsCustomEventName;
+use App\Models\StatsPayment;
+use App\Models\StatsUser;
+use App\Models\StatsVisitor;
 use App\Models\TeamInvitation;
 use App\Models\User;
 use App\Models\UserNotification;
@@ -221,6 +230,105 @@ it('only lists the accessible projects to the AI assistant', function (): void {
         ->assertSee('Client A')
         ->assertDontSee('Client B');
 });
+
+it('hides custom events and properties of projects outside the selection from the AI assistant', function (): void {
+    $this->team->forceFill(['timezone' => 'UTC'])->save();
+    auth()->user()->unsetRelation('team');
+    Context::add('team_id', $this->team->id);
+    foreach ([$this->projectA, $this->projectB] as $project) {
+        StatsCustomEventName::factory()->create(['project_id' => $project->id, 'name' => "event_{$project->id}"]);
+        StatsUser::factory()->create(['project_id' => $project->id, 'time' => now()->subDay()])
+            ->recordCustomProperties(['plan' => "plan_{$project->id}", "prop_{$project->id}" => 'x']);
+    }
+
+    projectAccessActAs($this->member);
+    Context::add('team_id', $this->team->id);
+
+    SimpleStatsServer::actingAs($this->member->fresh())
+        ->tool(ListStatsCapabilities::class)
+        ->assertOk()
+        ->assertSee("event_{$this->projectA->id}")
+        ->assertSee("prop_{$this->projectA->id}")
+        ->assertDontSee("event_{$this->projectB->id}")
+        ->assertDontSee("prop_{$this->projectB->id}");
+
+    SimpleStatsServer::actingAs($this->member->fresh())
+        ->tool(GetGroupedBreakdown::class, ['dimension' => 'custom_property', 'property' => 'plan', 'preset' => 'last_7_days', 'project_id' => 0])
+        ->assertOk()
+        ->assertSee("plan_{$this->projectA->id}")
+        ->assertDontSee("plan_{$this->projectB->id}");
+
+    SimpleStatsServer::actingAs($this->member->fresh())
+        ->tool(GetGroupedBreakdown::class, ['dimension' => 'custom_property', 'property' => "prop_{$this->projectB->id}", 'preset' => 'last_7_days', 'project_id' => 0])
+        ->assertHasErrors(['Unknown custom property']);
+});
+
+/**
+ * @return array<string, mixed>
+ */
+function projectAccessToolResult(User $user, string $tool, array $arguments): array
+{
+    $result = [];
+
+    SimpleStatsServer::actingAs($user)
+        ->tool($tool, $arguments)
+        ->assertOk()
+        ->assertStructuredContent(function ($json) use (&$result): void {
+            $result = $json->toArray();
+            $json->etc();
+        });
+
+    return $result;
+}
+
+it('ignores the data of projects outside the selection in every stats tool', function (string $tool, array $arguments): void {
+    $this->team->forceFill(['timezone' => 'UTC'])->save();
+    auth()->user()->unsetRelation('team');
+    Context::add('team_id', $this->team->id);
+
+    StatsVisitor::factory(2)->create(['project_id' => $this->projectA->id, 'time' => now()->subDays(2)]);
+
+    projectAccessActAs($this->member);
+    Context::add('team_id', $this->team->id);
+
+    $withoutProjectB = [
+        projectAccessToolResult($this->member->fresh(), $tool, [...$arguments, 'project_id' => 0]),
+        projectAccessToolResult($this->member->fresh(), $tool, [...$arguments, 'project_id' => $this->projectB->id]),
+    ];
+
+    projectAccessActAs($this->owner);
+    Context::add('team_id', $this->team->id);
+    StatsVisitor::factory(3)->create(['project_id' => $this->projectB->id, 'time' => now()->subDays(2)]);
+    $payingUser = StatsUser::factory()->create(['project_id' => $this->projectB->id, 'time' => now()->subDays(2)]);
+    $payingUser->recordCustomProperties(['plan' => 'secret_b']);
+    StatsPayment::factory()->create(['project_id' => $this->projectB->id, 'stats_user_id' => $payingUser->id, 'net' => 98765, 'currency' => 'EUR', 'time' => now()->subDay()]);
+    StatsCustomEventName::factory()->create(['project_id' => $this->projectB->id, 'name' => 'secret_b_event']);
+    Campaign::factory()->create(['team_id' => $this->team->id, 'project_id' => $this->projectB->id, 'name' => 'Secret B campaign']);
+
+    projectAccessActAs($this->member);
+    Context::add('team_id', $this->team->id);
+
+    expect([
+        projectAccessToolResult($this->member->fresh(), $tool, [...$arguments, 'project_id' => 0]),
+        projectAccessToolResult($this->member->fresh(), $tool, [...$arguments, 'project_id' => $this->projectB->id]),
+    ])->toEqual($withoutProjectB);
+})->with([
+    'kpi stats' => [GetKpiStats::class, ['preset' => 'last_7_days']],
+    'referrer breakdown' => [GetGroupedBreakdown::class, ['dimension' => 'track_referer', 'preset' => 'last_7_days']],
+    'custom event breakdown' => [GetGroupedBreakdown::class, ['dimension' => 'custom_event_name', 'preset' => 'last_7_days']],
+    'top pages breakdown' => [GetGroupedBreakdown::class, ['dimension' => 'top_pages', 'preset' => 'last_7_days']],
+    'recurring revenue' => [GetRecurringRevenueStats::class, ['section' => 'snapshot', 'preset' => 'last_7_days']],
+    'retention cohorts' => [GetRetentionCohorts::class, ['preset' => 'last_7_days']],
+    'campaign performance' => [GetCampaignPerformance::class, ['preset' => 'last_7_days']],
+    'capabilities' => [ListStatsCapabilities::class, []],
+]);
+
+it('does not offer the team-scoped stats tools without a signed-in user', function (string $tool): void {
+    auth()->forgetGuards();
+    Context::flush();
+
+    SimpleStatsServer::tool($tool, ['preset' => 'last_7_days'])->assertNotRegistered();
+})->with([GetKpiStats::class, GetGroupedBreakdown::class, GetRecurringRevenueStats::class, GetRetentionCohorts::class, GetCampaignPerformance::class, ListStatsCapabilities::class]);
 
 it('narrows "all" to the accessible projects and empties foreign projects', function (): void {
     projectAccessActAs($this->member);

@@ -14,9 +14,9 @@ Prefer chatting inside the app? The same assistant powers the **Ask AI** panel o
 
 | Tool | Purpose |
 |------|---------|
-| `list-stats-capabilities` | Lists your projects, breakdown dimensions, date presets, and a KPI legend |
+| `list-stats-capabilities` | Lists your projects (with their custom event and custom property names), breakdown dimensions, date presets, and a KPI legend |
 | `get-kpi-stats` | KPI time series (visitors, registrations, conversion, revenue, active users, page views) with totals |
-| `get-grouped-breakdown` | Breakdowns by dimension (referrer, source, campaign, country, device, top pages, ...) |
+| `get-grouped-breakdown` | Breakdowns by dimension (referrer, source, campaign, country, device, top pages, custom events, custom property values, ...) |
 | `get-recurring-revenue-stats` | MRR/ARR snapshots, movements, churn, NRR/GRR, subscription economics |
 | `get-retention-cohorts` | Registration retention cohorts |
 | `get-campaign-performance` | Per-campaign profitability: spend, revenue, net profit, ROAS, CAC, LTV:CAC, payback |
@@ -34,6 +34,16 @@ Prefer chatting inside the app? The same assistant powers the **Ask AI** panel o
 | `update-team-settings` | Changes the team name, currency or timezone |
 | `list-team-members` | Lists the members with role and project access, plus pending invitations |
 | `invite-team-member` | Invites someone as editor or viewer, optionally limited to selected projects |
+
+## Custom Events and Properties
+
+The agent reads your [custom events](how-to-track-a-custom-event.md) and [custom properties](how-to-track-custom-properties.md) with the same numbers as the dashboard cards. Custom events come with visitors, how often they were triggered (unique users or visitors), the conversion rate, revenue and page views. A custom property is broken down by its values, each with visitors, registrations, conversion rate, revenue and page views. Ask for example:
+
+```
+Compare the registrations and revenue per hero_variant over the last 4 weeks.
+```
+
+Like the **Lifetime** toggle on the dashboard card, you can ask for a property's all-time numbers instead of a date range.
 
 ## Managing Campaigns
 

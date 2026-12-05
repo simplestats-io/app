@@ -1,11 +1,16 @@
 <?php
 
+use App\Helpers\AppHelper;
 use App\Mcp\Servers\SimpleStatsServer;
 use App\Mcp\Tools\GetGroupedBreakdown;
 use App\Mcp\Tools\GetKpiStats;
 use App\Mcp\Tools\ListStatsCapabilities;
 use App\Models\GscConnection;
 use App\Models\Project;
+use App\Models\StatsCustomEventName;
+use App\Models\StatsPayment;
+use App\Models\StatsUser;
+use App\Models\StatsVisitor;
 use App\Models\User;
 use App\Services\StatsViewIngestService;
 use Database\Seeders\TestUserSeeder;
@@ -293,4 +298,165 @@ it('offers the Google keywords breakdown and links the setup page until Search C
             ->where('rows.0.name', 'laravel analytics')
             ->where('rows.0.clicks', 12)
             ->etc());
+});
+
+function aiToolInTeam(int $teamId, Closure $callback): mixed
+{
+    $previousTeamId = AppHelper::getTeamId();
+    Context::add('team_id', $teamId);
+
+    try {
+        return $callback();
+    } finally {
+        $previousTeamId === null ? Context::forget('team_id') : Context::add('team_id', $previousTeamId);
+    }
+}
+
+function aiToolForeignProject(): Project
+{
+    $team = User::factory()->withPersonalTeam()->create()->personalTeam();
+
+    // Project uses HasTeamScope, whose saving hook would move it into the active team. Without
+    // events, because the ProjectObserver cannot see a project of a team the acting user is not in.
+    return aiToolInTeam($team->id, fn () => Project::withoutEvents(fn () => Project::factory()->for($team)->create()));
+}
+
+/**
+ * Raw inserts: models would fire observers and team scopes for the acting user's team.
+ */
+function aiToolForeignPropertyUser(Project $project, string $name, string $value, int $net = 0): void
+{
+    $time = now()->subDay()->format('Y-m-d H:i:s');
+    $userId = (string) Str::uuid();
+    $teamAndProject = ['team_id' => $project->team_id, 'project_id' => $project->id];
+
+    DB::table('stats_users')->insert(['id' => $userId, ...$teamAndProject, 'time' => $time, 'time_utc' => $time, 'registered' => true]);
+    $nameId = DB::table('stats_custom_property_names')->insertGetId([...$teamAndProject, 'name' => $name]);
+    $valueId = DB::table('stats_custom_property_values')->insertGetId([...$teamAndProject, 'stats_custom_property_name_id' => $nameId, 'value' => $value]);
+    DB::table('stats_custom_properties')->insert([
+        ...$teamAndProject, 'propertyable_type' => 'stats_user', 'propertyable_id' => $userId,
+        'stats_custom_property_name_id' => $nameId, 'stats_custom_property_value_id' => $valueId, 'time' => $time,
+    ]);
+
+    if ($net > 0) {
+        DB::table('stats_payments')->insert([
+            'id' => (string) Str::uuid(), 'stats_user_id' => $userId, ...$teamAndProject, 'gross' => $net, 'net' => $net,
+            'currency' => 'EUR', 'time' => $time, 'time_utc' => $time, 'counter' => 1,
+        ]);
+    }
+}
+
+function aiToolHeroVariantUser(Project $project, string $variant, int $net = 0): void
+{
+    $user = StatsUser::factory()->create(['project_id' => $project->id, 'time' => now()->subDay()]);
+    $user->recordCustomProperties(['hero_variant' => $variant]);
+
+    if ($net > 0) {
+        StatsPayment::factory()->create([
+            'project_id' => $project->id, 'stats_user_id' => $user->id, 'net' => $net, 'currency' => 'EUR', 'time' => now()->subDay(),
+        ]);
+    }
+}
+
+it('breaks down registrations and revenue by custom property value', function (): void {
+    aiToolHeroVariantUser($this->project, 'A');
+    aiToolHeroVariantUser($this->project, 'A', 5000);
+    aiToolHeroVariantUser($this->project, 'B');
+    StatsVisitor::factory()->create(['project_id' => $this->project->id, 'time' => now()->subDay()])
+        ->recordCustomProperties(['hero_variant' => 'B']);
+
+    $foreignProject = aiToolForeignProject();
+    aiToolForeignPropertyUser($foreignProject, 'hero_variant', 'C', 9900);
+
+    SimpleStatsServer::actingAs($this->user)
+        ->tool(GetGroupedBreakdown::class, [
+            'dimension' => 'custom_property',
+            'property' => 'Hero_Variant',
+            'preset' => 'last_7_days',
+            'project_id' => $this->project->id,
+        ])
+        ->assertOk()
+        ->assertDontSee('"name":"C"')
+        ->assertStructuredContent(fn ($json) => $json
+            ->count('rows', 2)
+            ->where('rows.0.name', 'A')
+            ->where('rows.0.reg', 2)
+            ->where('rows.0.net', fn ($net): bool => (float) $net === 50.0)
+            ->where('rows.1.name', 'B')
+            ->where('rows.1.reg', 1)
+            ->where('rows.1.visitors', 1)
+            ->etc());
+});
+
+it('prefers the exact custom property name over a case-insensitive match', function (): void {
+    StatsUser::factory()->create(['project_id' => $this->project->id, 'time' => now()->subDay()])->recordCustomProperties(['Plan' => 'upper']);
+    StatsUser::factory()->create(['project_id' => $this->project->id, 'time' => now()->subDay()])->recordCustomProperties(['plan' => 'lower']);
+
+    SimpleStatsServer::actingAs($this->user)
+        ->tool(GetGroupedBreakdown::class, ['dimension' => 'custom_property', 'property' => 'plan', 'preset' => 'last_7_days', 'project_id' => $this->project->id])
+        ->assertOk()
+        ->assertSee('lower')
+        ->assertDontSee('upper');
+});
+
+it('rejects an unknown or missing custom property', function (): void {
+    SimpleStatsServer::actingAs($this->user)
+        ->tool(GetGroupedBreakdown::class, ['dimension' => 'custom_property', 'preset' => 'last_7_days'])
+        ->assertHasErrors();
+
+    SimpleStatsServer::actingAs($this->user)
+        ->tool(GetGroupedBreakdown::class, ['dimension' => 'custom_property', 'property' => 'nope', 'preset' => 'last_7_days'])
+        ->assertHasErrors(['Unknown custom property']);
+});
+
+it('does not resolve a custom property of another team', function (): void {
+    $foreignProject = aiToolForeignProject();
+    aiToolForeignPropertyUser($foreignProject, 'hero_variant', 'C');
+
+    SimpleStatsServer::actingAs($this->user)
+        ->tool(GetGroupedBreakdown::class, ['dimension' => 'custom_property', 'property' => 'hero_variant', 'preset' => 'last_7_days'])
+        ->assertHasErrors(['Unknown custom property']);
+});
+
+it('breaks down custom events with the dashboard columns, sorted by triggered', function (): void {
+    $signup = StatsCustomEventName::factory()->create(['project_id' => $this->project->id, 'name' => 'signup_clicked']);
+    $demo = StatsCustomEventName::factory()->create(['project_id' => $this->project->id, 'name' => 'demo_booked']);
+
+    foreach ([$signup, $signup, $demo] as $eventName) {
+        $visitor = StatsVisitor::factory()->create(['project_id' => $this->project->id, 'time' => now()->subDay()]);
+        DB::table('stats_custom_events')->insert([
+            'id' => (string) Str::uuid(), 'team_id' => $this->team->id, 'project_id' => $this->project->id,
+            'stats_custom_event_name_id' => $eventName->id, 'stats_visitor_id' => $visitor->id,
+            'time' => now()->subDay(), 'time_utc' => now()->subDay(),
+        ]);
+    }
+
+    SimpleStatsServer::actingAs($this->user)
+        ->tool(GetGroupedBreakdown::class, ['dimension' => 'custom_event_name', 'preset' => 'last_7_days', 'project_id' => $this->project->id])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json
+            ->where('rows.0.name', 'signup_clicked')
+            ->where('rows.0.triggered', 2)
+            ->where('rows.0.visitors', 3)
+            ->where('rows.0.cr', fn ($cr): bool => (float) $cr === 66.67)
+            ->has('rows.0.net')
+            ->etc());
+});
+
+it('lists the custom event and property names per project', function (): void {
+    StatsCustomEventName::factory()->create(['project_id' => $this->project->id, 'name' => 'signup_clicked']);
+    aiToolHeroVariantUser($this->project, 'A');
+
+    $foreignProject = aiToolForeignProject();
+    DB::table('stats_custom_event_names')->insert(['team_id' => $foreignProject->team_id, 'project_id' => $foreignProject->id, 'name' => 'foreign_event']);
+    aiToolForeignPropertyUser($foreignProject, 'foreign_prop', 'x');
+
+    SimpleStatsServer::actingAs($this->user)
+        ->tool(ListStatsCapabilities::class)
+        ->assertOk()
+        ->assertSee('custom_property')
+        ->assertSee('"custom_event_names":["signup_clicked"]')
+        ->assertSee('"custom_property_names":["hero_variant"]')
+        ->assertDontSee('foreign_event')
+        ->assertDontSee('foreign_prop');
 });

@@ -69,6 +69,22 @@ class StatsCustomPropertyService
     }
 
     /**
+     * Raw property names with at least one recorded value, per project. Same
+     * gate as getPropertyDimensions(), for callers that list every project at once.
+     *
+     * @return Collection<int, Collection<int, string>>
+     */
+    public static function recordedNamesByProject(): Collection
+    {
+        return StatsCustomPropertyName::query()
+            ->whereExists(fn (QueryBuilder $exists): QueryBuilder => self::propertyPivotExists($exists))
+            ->orderBy('name')
+            ->get(['project_id', 'name'])
+            ->toBase()
+            ->mapToGroups(fn (StatsCustomPropertyName $propertyName): array => [(int) $propertyName->project_id => (string) $propertyName->name]);
+    }
+
+    /**
      * EXISTS: the name has at least one recorded value. The project_id
      * correlation is redundant (names are project-scoped) but lets the pivot's
      * (project_id, name_id, value_id) index drive the lookup.

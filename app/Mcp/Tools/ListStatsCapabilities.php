@@ -4,8 +4,11 @@ namespace App\Mcp\Tools;
 
 use App\DTOs\StatsFilterDto;
 use App\Enums\StatsRangePreset;
+use App\Mcp\Tools\Concerns\ResolvesMcpUser;
 use App\Models\GscConnection;
 use App\Models\Project;
+use App\Models\StatsCustomEventName;
+use App\Services\StatsCustomPropertyService;
 use App\Services\StatsService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -16,10 +19,20 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Throwable;
 
-#[Description('List the projects you can access, the available breakdown dimensions, date range presets, and a legend of all KPI keys. Call this first when unsure which project, dimension, or preset to use.')]
+#[Description('List the projects you can access (with their custom event and custom property names), the available breakdown dimensions, date range presets, and a legend of all KPI keys. Call this first when unsure which project, dimension, or preset to use.')]
 #[IsReadOnly]
 class ListStatsCapabilities extends Tool
 {
+    use ResolvesMcpUser;
+
+    /**
+     * Team-scoped: the local (stdio) server runs without a user, where HasTeamScope does not apply.
+     */
+    public function shouldRegister(): bool
+    {
+        return $this->signedInUser() !== null;
+    }
+
     public function handle(Request $request): Response|ResponseFactory
     {
         try {
@@ -30,6 +43,7 @@ class ListStatsCapabilities extends Tool
                     ->values()
                     ->push(['dimension' => StatsService::TOP_PAGES_TYPE, 'title' => 'Top Pages (only when the project tracks_page_views)'])
                     ->push(['dimension' => StatsService::KEYWORDS_TYPE, 'title' => 'Google search keywords (only when the project has search_console_connected)'])
+                    ->push(['dimension' => GetGroupedBreakdown::CUSTOM_PROPERTY_TYPE, 'title' => 'Values of one custom property, pass its name as property (see custom_property_names per project)'])
                     ->all(),
                 'presets' => collect(StatsRangePreset::cases())
                     ->reject(fn (StatsRangePreset $preset): bool => $preset === StatsRangePreset::CUSTOM)
@@ -71,6 +85,8 @@ class ListStatsCapabilities extends Tool
     private function projects(): array
     {
         $searchConsoleAvailable = GscConnection::isAvailable();
+        $eventNames = StatsCustomEventName::query()->orderBy('name')->get(['project_id', 'name'])->groupBy('project_id');
+        $propertyNames = StatsCustomPropertyService::recordedNamesByProject();
 
         $rows = Project::query()
             ->with('gscConnection:id,project_id,site_url')
@@ -82,6 +98,8 @@ class ListStatsCapabilities extends Tool
                 'tracks_subscriptions' => $project->hasUsages([Project::USAGE_SUBSCRIPTION]),
                 'tracks_page_views' => $project->hasRecentPageViews(),
                 'search_console_connected' => $searchConsoleAvailable && $project->gscConnection?->site_url !== null,
+                'custom_event_names' => $eventNames->get($project->id)?->pluck('name')->all() ?? [],
+                'custom_property_names' => $propertyNames->get($project->id)?->all() ?? [],
                 // Connecting needs the Google consent screen in the browser, the assistant can only link there.
                 ...($searchConsoleAvailable && $project->gscConnection?->site_url === null
                     ? ['search_console_setup_url' => route('projects.show', $project).'#search-console']

@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Tools\Concerns\ResolvesMcpUser;
 use App\Mcp\Tools\Concerns\ResolvesStatsFilters;
 use App\Models\Project;
 use App\Services\StatsDetailsService;
@@ -19,9 +20,18 @@ use Throwable;
 #[IsReadOnly]
 class GetRetentionCohorts extends Tool
 {
+    use ResolvesMcpUser;
     use ResolvesStatsFilters;
 
     public function __construct(protected StatsDetailsService $statsDetailsService) {}
+
+    /**
+     * Team-scoped: the local (stdio) server runs without a user, where HasTeamScope does not apply.
+     */
+    public function shouldRegister(): bool
+    {
+        return $this->signedInUser() !== null;
+    }
 
     public function handle(Request $request): Response|ResponseFactory
     {

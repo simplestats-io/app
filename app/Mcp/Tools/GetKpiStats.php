@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\DTOs\StatsFilterDto;
+use App\Mcp\Tools\Concerns\ResolvesMcpUser;
 use App\Mcp\Tools\Concerns\ResolvesStatsFilters;
 use App\Models\Project;
 use App\Services\StatsDetailsService;
@@ -20,6 +21,7 @@ use Throwable;
 #[IsReadOnly]
 class GetKpiStats extends Tool
 {
+    use ResolvesMcpUser;
     use ResolvesStatsFilters;
 
     private const array TOTAL_KEYS = ['pd_visitor', 'pd_reg', 'pd_net', 'pd_gross', 'pd_fee', 'pd_view', 'pd_viewer', 'pd_bounce'];
@@ -29,6 +31,14 @@ class GetKpiStats extends Tool
     private const array MONEY_KEYS = ['pd_net', 'pd_gross', 'pd_fee', 'pd_arpdau', 'lt_net', 'lt_arpu', 'lt_arppu', 'lt_arpv'];
 
     public function __construct(protected StatsDetailsService $statsDetailsService) {}
+
+    /**
+     * Team-scoped: the local (stdio) server runs without a user, where HasTeamScope does not apply.
+     */
+    public function shouldRegister(): bool
+    {
+        return $this->signedInUser() !== null;
+    }
 
     public function handle(Request $request): Response|ResponseFactory
     {

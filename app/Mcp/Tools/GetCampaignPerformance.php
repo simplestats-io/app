@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Tools\Concerns\ResolvesMcpUser;
 use App\Mcp\Tools\Concerns\ResolvesStatsFilters;
 use App\Models\Project;
 use App\Services\AdSpendService;
@@ -19,6 +20,7 @@ use Throwable;
 #[IsReadOnly]
 class GetCampaignPerformance extends Tool
 {
+    use ResolvesMcpUser;
     use ResolvesStatsFilters;
 
     private const array MONEY_KEYS = ['net', 'spend', 'spend_total', 'net_profit', 'cac', 'cost_per_visitor'];
@@ -45,6 +47,14 @@ class GetCampaignPerformance extends Tool
     ];
 
     public function __construct(protected AdSpendService $adSpendService) {}
+
+    /**
+     * Team-scoped: the local (stdio) server runs without a user, where HasTeamScope does not apply.
+     */
+    public function shouldRegister(): bool
+    {
+        return $this->signedInUser() !== null;
+    }
 
     public function handle(Request $request): Response|ResponseFactory
     {
