@@ -9,7 +9,7 @@ Congrats, **{{ $projectName }}** just received its first tracked payment{!! $ori
 @else
 # New payment received on {{ $projectName }}
 
-## You’ve just received a new payment on {{ $projectName }}.
+## You've just received a new payment on {{ $projectName }}.
 @endif
 
 @component('mail::table')

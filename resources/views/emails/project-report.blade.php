@@ -1,4 +1,5 @@
 @php
+use App\Helpers\MarkdownHelper;
 use App\Services\StatsService;
 use \Illuminate\Support\Str;
 use \Illuminate\Support\Number;
@@ -71,6 +72,16 @@ $statsGroupsSeparator = '|' . implode('|', $statsGroupsSeparatorParts) . '|';
 
 $statsGroupsTH = $statsGroupsHeader . PHP_EOL . $statsGroupsSeparator;
 
+// The mail body is 570px wide, so the fewer metric columns, the more room the name gets.
+$metricColumnCount = substr_count($statsGroupsHeader, '|') - 2;
+$nameLimit = match (true) {
+    $metricColumnCount <= 1 => 50,
+    $metricColumnCount === 2 => 40,
+    $metricColumnCount === 3 => 32,
+    $metricColumnCount === 4 => 26,
+    default => 20,
+};
+
 $statsGroupsTables = [];
 foreach ($statsGroups as $key => $statsGroup) {
     if (empty($statsGroup['stats'])) continue;
@@ -89,7 +100,13 @@ foreach ($statsGroups as $key => $statsGroup) {
             $name = '/' . Str::substr($name, 0, -1);
         }
 
-        $td = '|'.e(Str::reverse(Str::limit(Str::reverse($name), 20)));
+        // Pages differ at their end, every other dimension (campaigns, referrers, ...) at its start.
+        $name = $statsGroup['type'] === 'page_entry'
+            ? Str::reverse(Str::limit(Str::reverse($name), $nameLimit))
+            : Str::limit($name, $nameLimit);
+
+        // The limits fit the 570px desktop body; on phones a long slug must wrap instead of widening the table.
+        $td = '|<span style="display:inline-block;min-width:110px;overflow-wrap:anywhere">'.e(MarkdownHelper::escape($name)).'</span>';
         if ($enabledVisitors) $td .= '|'.$cell($stats['visitors'] >= 1000 ? Number::abbreviate($stats['visitors'], 2) : $stats['visitors'], $formatChange($stats['visitors'] ?? 0, $prev['visitors'] ?? 0));
         if ($enabledUsers) $td .= '|'.$cell($stats['reg'] >= 1000 ? Number::abbreviate($stats['reg'], 2) : $stats['reg'], $formatChange($stats['reg'] ?? 0, $prev['reg'] ?? 0));
         if ($enabledUsers && $enabledVisitors) $td .= '|'.$cell(Number::percentage($stats['cr'], 2), $formatChange($stats['cr'] ?? 0, $prev['cr'] ?? 0));

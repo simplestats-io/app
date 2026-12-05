@@ -139,6 +139,7 @@ class ProjectReportNotification extends Notification
             $typeData = StatsService::getStatsTypesFlatMap()->keyBy('model')[$type];
 
             return [
+                'type' => $typeData['type'],
                 'title' => $typeData['title'],
                 'stats' => resolve(StatsAggregationsService::class)
                     ->getAggregatedGroupedData($filter, $typeData['type'], $sort, 5)
