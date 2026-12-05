@@ -2,6 +2,19 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.24.1 - 2026-12-05
+
+### Changed
+
+- Updated Composer dependencies, including Laravel 12.75.
+- Added a test that fails when a team-owned model is not scoped to the current team.
+
+### What's Changed
+
+* Bump laravel/framework from 12.72.0 to 12.74.0 by @dependabot[bot] in https://github.com/simplestats-io/app/pull/419
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.24.0...v7.24.1
+
 ## v7.24.0 - 2026-12-04
 
 ### Added
