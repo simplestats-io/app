@@ -2,6 +2,20 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.25.0 - 2026-12-05
+
+### Added
+
+- MCP and Ask AI: `get-grouped-breakdown` supports the new `custom_property` dimension (with the `property` and optional `lifetime` parameters) and returns the same registrations, payments and revenue per value as the custom property card on the dashboard.
+- MCP and Ask AI: `list-stats-capabilities` lists the tracked custom event names and custom property names per project.
+
+### Security
+
+- The team-scoped stats tools are no longer registered on the local (stdio) MCP server, which runs without a signed-in user.
+- Every MCP stats tool is covered by tests for foreign teams and for projects outside a member's project selection.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.24.2...v7.25.0
+
 ## v7.24.2 - 2026-12-05
 
 ### Fixed
