@@ -10,6 +10,7 @@
     "Passkey": "Clé d'accès",
     "Get started": "Commencer",
     "Loved by the Laravel community": "Adoré par la communauté Laravel",
+    "Trusted by companies and creators": "Utilisé par des entreprises et des créateurs",
     "customer": "client",
     "Laravel Analytics, :break from visitor to :customer": "Laravel Analytics, :break du visiteur au :customer",
     "Plausible doesn't know who pays. Stripe doesn't know where your customers come from. :app knows both, server-side inside your app and invisible to ad blockers.": "Plausible ne sait pas qui paie. Stripe ne sait pas d'où viennent tes clients. :app sait les deux, côté serveur dans ton app et invisible pour les bloqueurs de pub.",

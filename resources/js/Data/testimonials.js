@@ -39,7 +39,7 @@ export const testimonials = [
         "name": "Filip Ganyicz",
         "title": "CTO",
         "company": "Finotive Group",
-        "company_link": "https://www.finotivegroup.com",
+        "company_link": "https://finotive.com/",
         "social_link": "https://x.com/ganyicz",
         "avatar": "/images/people/filip_ganyicz.jpeg",
         "descr": "SimpleStats has been a game-changer for us. Its backend analytics ensure pinpoint accuracy, giving us reliable data that isn't affected by ad blockers. We now have a crystal-clear view of our payment and registration conversions. Highly recommended for anyone needing precise stats!"

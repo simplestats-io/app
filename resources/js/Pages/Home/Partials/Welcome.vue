@@ -5,6 +5,7 @@ import Header from "@/Pages/Home/Partials/Header.vue";
 import Hero from "@/Pages/Home/Partials/Hero.vue";
 import Presentation from "@/Pages/Home/Partials/Presentation.vue";
 import Brands from "@/Pages/Home/Partials/Brands.vue";
+import LogoCloud from "@/Pages/Home/Partials/LogoCloud.vue";
 import Integration from "@/Pages/Home/Partials/Integration.vue";
 import Features from "@/Pages/Home/Partials/Features.vue";
 import Comparison from "@/Pages/Home/Partials/Comparison.vue";
@@ -35,6 +36,8 @@ defineProps({
         <Hero />
 
         <Presentation />
+
+        <LogoCloud />
 
         <Brands />
 
