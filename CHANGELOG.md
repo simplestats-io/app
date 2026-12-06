@@ -2,6 +2,14 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.25.1 - 2026-12-06
+
+### Added
+
+- Home page: scrolling logo strip of companies and creators using SimpleStats, in light and dark mode (static for visitors with reduced motion).
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.25.0...v7.25.1
+
 ## v7.25.0 - 2026-12-05
 
 ### Added
