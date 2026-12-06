@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: November 27, 2026
+Last updated: December 6, 2026
 
 This Privacy Policy describes Our policies and procedures on the collection, use and disclosure of Your information when You use the Service and tells You about Your privacy rights and how the law protects You.
 
@@ -275,6 +275,17 @@ The use and transfer of information received from Google APIs to any other app w
 ### Storage and Deletion
 
 Access tokens are stored encrypted. The imported keyword data is stored with Your project's analytics data. When You disconnect Search Console in the project settings, We delete the imported keyword data of that project and the stored tokens, and revoke the access at Google (unless another of Your projects is still connected with the same Google account). Deleting the project or Your account deletes this data as well. You can also remove the access at any time in Your [Google account settings](https://myaccount.google.com/permissions).
+
+## Google Analytics Experiment
+
+For a limited period We run an experiment on Our public website: We compare the visitor numbers of Google Analytics 4 with those of Our own server-side analytics. Google Analytics is only loaded after You click "Accept" in the experiment notice, and only on Our public pages. If You decline, ignore the notice or are logged in, no data is sent to Google.
+
+- __Provider:__ Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland
+- __Data:__ pages viewed, referrer and campaign parameters, approximate location, device, browser and operating system, and a pseudonymous identifier stored in the cookies `_ga` and `_ga_<ID>` (lifetime up to 2 years). Google Analytics 4 does not store IP addresses. Google signals and ad personalization are disabled, and the data is kept in Google Analytics for 2 months.
+- __Purpose:__ measuring how many visitors a cookie-based, consent-dependent analytics tool records compared to server-side analytics. We publish only aggregated results.
+- __Legal basis:__ Your consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG)
+- __Transfer:__ Google LLC may process the data in the USA. Google LLC is certified under the EU-U.S. Data Privacy Framework (adequacy decision of the European Commission).
+- __Withdrawal:__ You can [change Your choice](#analytics-consent) at any time. Declining afterwards stops Google Analytics and deletes its cookies.
 
 ## California Privacy Rights (CCPA)
 

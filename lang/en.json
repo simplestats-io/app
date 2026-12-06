@@ -359,5 +359,9 @@
     "Built for Go": "Built for Go",
     "Questions about Laravel Go analytics": "Questions about Laravel Go analytics",
     "Laravel Go Analytics: Server-Side from Day One": "Laravel Go Analytics: Server-Side from Day One",
-    "Laravel Go analytics with the official :app Go module: track visitors, registrations, payments and page views server-side. No cookies of its own, no ad blocker losses.": "Laravel Go analytics with the official :app Go module: track visitors, registrations, payments and page views server-side. No cookies of its own, no ad blocker losses."
+    "Laravel Go analytics with the official :app Go module: track visitors, registrations, payments and page views server-side. No cookies of its own, no ad blocker losses.": "Laravel Go analytics with the official :app Go module: track visitors, registrations, payments and page views server-side. No cookies of its own, no ad blocker losses.",
+    "We don't need this banner. Google Analytics does.": "We don't need this banner. Google Analytics does.",
+    "A one-month experiment: how many visitors does Google Analytics miss? :app counts every visit server-side, without cookies. Accept to let Google Analytics count you too (it sets cookies), or decline. Either way, you are part of the result.": "A one-month experiment: how many visitors does Google Analytics miss? :app counts every visit server-side, without cookies. Accept to let Google Analytics count you too (it sets cookies), or decline. Either way, you are part of the result.",
+    "Decline": "Decline",
+    "Accept": "Accept"
 }

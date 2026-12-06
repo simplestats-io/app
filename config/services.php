@@ -50,6 +50,12 @@ return [
         'client_secret' => env('GSC_GOOGLE_CLIENT_SECRET', env('GOOGLE_CLIENT_SECRET')),
     ],
 
+    // Temporary side-by-side experiment on the SaaS website (GA4 vs server-side visitor counts).
+    // Unset the env var to end it.
+    'google_analytics_experiment' => [
+        'measurement_id' => env('GA_EXPERIMENT_MEASUREMENT_ID'),
+    ],
+
     'deepl' => [
         'auth_key' => env('DEEPL_AUTH_KEY'),
     ],

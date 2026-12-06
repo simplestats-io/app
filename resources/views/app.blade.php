@@ -117,5 +117,15 @@
         @endImpersonating
 
         @inertia
+
+        @use('App\Services\AnalyticsExperiment')
+        @php($analyticsExperiment = app(AnalyticsExperiment::class))
+        {{-- Also rendered for logged-in users, so a given consent can be withdrawn on the privacy policy; GA only runs for guests. --}}
+        @if ($analyticsExperiment->measurementId() && $analyticsExperiment->isMarketingPage($page['component']))
+            @include('partials.analytics-experiment', [
+                'measurementId' => $analyticsExperiment->measurementId(),
+                'tracksGuest' => $analyticsExperiment->showsBanner(request()),
+            ])
+        @endif
     </body>
 </html>
