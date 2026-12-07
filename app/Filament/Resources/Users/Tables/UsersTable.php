@@ -2,17 +2,14 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
-use App\Filament\Resources\Users\Actions\DeactivateAction;
-use App\Filament\Resources\Users\Actions\DeletePermanentlyAction;
-use App\Filament\Resources\Users\Actions\ImpersonateAction;
 use App\Models\User;
 use App\Services\SubscriptionService;
-use Filament\Actions\ActionGroup;
-use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Laravel\Paddle\Cashier;
+use Laravel\Paddle\Subscription;
 
 class UsersTable
 {
@@ -48,7 +45,13 @@ class UsersTable
             }
         }
 
-        $planRankSql = "(SELECT CASE{$planRankCases} ELSE 0 END FROM subscriptions s JOIN subscription_items si ON si.subscription_id = s.id WHERE s.billable_id = users.id AND s.billable_type = '{$billableType}' AND s.type = 'default' LIMIT 1) as computed_plan_rank";
+        $validStatuses = [Subscription::STATUS_ACTIVE, Subscription::STATUS_TRIALING];
+        if (! Cashier::$deactivatePastDue) {
+            $validStatuses[] = Subscription::STATUS_PAST_DUE;
+        }
+        $validStatusList = collect($validStatuses)->map(fn (string $status): string => "'{$status}'")->implode(', ');
+
+        $planRankSql = "COALESCE((SELECT CASE{$planRankCases} ELSE 0 END FROM subscriptions s JOIN subscription_items si ON si.subscription_id = s.id WHERE s.billable_id = users.id AND s.billable_type = '{$billableType}' AND s.type = 'default' AND s.status IN ({$validStatusList}) LIMIT 1), 0) as computed_plan_rank";
 
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query
@@ -78,7 +81,7 @@ class UsersTable
                             ->where('type', 'default')
                             ->first();
 
-                        if (! $subscription) {
+                        if (! $subscription?->valid()) {
                             return SubscriptionService::PLAN_FREE;
                         }
 
@@ -128,14 +131,6 @@ class UsersTable
             ->defaultSort('last_login_at', 'desc')
             ->filters([
                 //
-            ])
-            ->recordActions([
-                ActionGroup::make([
-                    EditAction::make(),
-                    DeletePermanentlyAction::make(),
-                    DeactivateAction::make(),
-                    ImpersonateAction::make(),
-                ]),
             ]);
     }
 }

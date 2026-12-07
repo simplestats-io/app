@@ -24,8 +24,8 @@ it('deletes a user with their teams and projects after confirming email and pass
     $team = $this->user->ownedTeams()->first();
     $project = Project::factory()->for($team)->create();
 
-    Livewire::test(ListUsers::class)
-        ->callAction(TestAction::make('deletePermanently')->table($this->user), [
+    Livewire::test(EditUser::class, ['record' => $this->user->uuid])
+        ->callAction(TestAction::make('deletePermanently'), [
             'user' => $this->user->uuid,
             'password' => 'password',
         ])
@@ -39,8 +39,8 @@ it('deletes a user with their teams and projects after confirming email and pass
 it('soft-deletes right away and queues the permanent deletion on the low queue', function (): void {
     Queue::fake();
 
-    Livewire::test(ListUsers::class)
-        ->callAction(TestAction::make('deletePermanently')->table($this->user), [
+    Livewire::test(EditUser::class, ['record' => $this->user->uuid])
+        ->callAction(TestAction::make('deletePermanently'), [
             'user' => $this->user->uuid,
             'password' => 'password',
         ])
@@ -53,8 +53,8 @@ it('soft-deletes right away and queues the permanent deletion on the low queue',
 it('refuses the permanent deletion with another user or a wrong password', function (bool $otherUser, string $password, string $field): void {
     Queue::fake();
 
-    Livewire::test(ListUsers::class)
-        ->callAction(TestAction::make('deletePermanently')->table($this->user), [
+    Livewire::test(EditUser::class, ['record' => $this->user->uuid])
+        ->callAction(TestAction::make('deletePermanently'), [
             'user' => $otherUser ? $this->admin->uuid : $this->user->uuid,
             'password' => $password,
         ])
@@ -71,8 +71,8 @@ it('refuses the permanent deletion with another user or a wrong password', funct
 it('asks a second time before deleting and keeps the user when that is cancelled', function (): void {
     Queue::fake();
 
-    Livewire::test(ListUsers::class)
-        ->callAction(TestAction::make('deletePermanently')->table($this->user), [
+    Livewire::test(EditUser::class, ['record' => $this->user->uuid])
+        ->callAction(TestAction::make('deletePermanently'), [
             'user' => $this->user->uuid,
             'password' => 'password',
         ])
@@ -85,17 +85,15 @@ it('asks a second time before deleting and keeps the user when that is cancelled
 it('deactivates a user without deleting their data', function (): void {
     $team = $this->user->ownedTeams()->first();
 
-    Livewire::test(ListUsers::class)
-        ->callAction(TestAction::make('delete')->table($this->user));
+    Livewire::test(EditUser::class, ['record' => $this->user->uuid])
+        ->callAction(TestAction::make('delete'));
 
     expect($this->user->fresh()->trashed())->toBeTrue()
         ->and($team->fresh())->not->toBeNull();
 });
 
-it('offers no delete actions on the own account and no bulk delete', function (): void {
+it('offers no bulk delete', function (): void {
     Livewire::test(ListUsers::class)
-        ->assertActionHidden(TestAction::make('delete')->table($this->admin))
-        ->assertActionHidden(TestAction::make('deletePermanently')->table($this->admin))
         ->assertActionDoesNotExist(TestAction::make('delete')->bulk());
 });
 
@@ -112,9 +110,9 @@ it('keeps a user that was restored while the deletion job waited', function (): 
 it('offers no deactivation for users with a running subscription', function (): void {
     $this->user->subscriptions()->create(['type' => 'default', 'paddle_id' => 'sub_test', 'status' => 'active']);
 
-    Livewire::test(ListUsers::class)
-        ->assertActionHidden(TestAction::make('delete')->table($this->user))
-        ->assertActionVisible(TestAction::make('deletePermanently')->table($this->user));
+    Livewire::test(EditUser::class, ['record' => $this->user->uuid])
+        ->assertActionHidden('delete')
+        ->assertActionVisible('deletePermanently');
 });
 
 it('warns when owned teams have other members', function (): void {
@@ -124,7 +122,7 @@ it('warns when owned teams have other members', function (): void {
         ->and(DeletePermanentlyAction::ownedTeamsWarning($this->admin))->toBe('');
 });
 
-it('offers the row actions on the edit page too', function (): void {
+it('offers the user actions on the edit page, but not on the own account', function (): void {
     Livewire::test(EditUser::class, ['record' => $this->user->uuid])
         ->assertActionVisible('impersonate')
         ->assertActionVisible('delete')
