@@ -2,6 +2,14 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.25.2 - 2026-12-07
+
+### Security
+
+- Updated the passkey dependencies (`spomky-labs/pki-framework` 1.6.4, `web-auth/webauthn-lib` 5.3.18, `spomky-labs/cbor-php` 3.5.0, `web-auth/cose-lib` 4.9.0) to address recently published security advisories. Self-hosters should update.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.25.1...v7.25.2
+
 ## v7.25.1 - 2026-12-06
 
 ### Added
