@@ -1,5 +1,5 @@
 @use('App\Services\AnalyticsExperiment')
-<div id="analytics-experiment" hidden class="fixed inset-x-4 bottom-4 z-50 rounded-lg border border-gray-200 bg-white p-4 shadow-lg sm:left-auto sm:right-4 sm:max-w-sm dark:border-dark-700 dark:bg-dark-800">
+<div id="analytics-experiment" hidden class="fixed inset-x-4 bottom-24 z-50 rounded-lg border border-gray-200 bg-white p-4 shadow-lg sm:bottom-4 sm:right-auto sm:left-4 sm:max-w-sm dark:border-dark-700 dark:bg-dark-800">
     <p class="text-sm font-semibold">{{ __('We don\'t need this banner. Google Analytics does.') }}</p>
     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
         {{ __('A one-month experiment: how many visitors does Google Analytics miss? :app counts every visit server-side, without cookies. Accept to let Google Analytics count you too (it sets cookies), or decline. Either way, you are part of the result.', ['app' => config('app.name')]) }}
