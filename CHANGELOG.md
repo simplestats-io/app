@@ -2,6 +2,16 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.25.4 - 2026-12-10
+
+### Fixed
+
+- Page views: a batch that is retried after a short outage now also schedules the matching of its pending views and marks the project as tracking page views.
+- Page views: matching pending views to their visitors is safe to retry as well. The next attempt is always scheduled and the dashboard cache is recounted when an increment fails.
+- Page views: the dashboard cache of a visitor at the daily view cap is incremented only by the views that were stored.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.25.3...v7.25.4
+
 ## v7.25.3 - 2026-12-10
 
 ### Changed
