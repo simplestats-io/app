@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Concerns\RetriesIngest;
 use App\Helpers\AppHelper;
 use App\Models\Project;
 use App\Services\StatsViewIngestService;
@@ -11,6 +12,7 @@ use Illuminate\Foundation\Queue\Queueable;
 class ResolvePendingStatsViews implements ShouldQueue
 {
     use Queueable;
+    use RetriesIngest;
 
     public function __construct(
         public int $projectId,

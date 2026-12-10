@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Concerns\RetriesIngest;
 use App\Models\Project;
 use App\Models\StatsVisitor;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Context;
 abstract class BaseStatsTrack implements ShouldQueue
 {
     use Queueable;
+    use RetriesIngest;
 
     protected ?Project $project = null;
 

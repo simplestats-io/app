@@ -1,8 +1,11 @@
 <?php
 
 use App\Concerns\RetriesDelivery;
+use App\Concerns\RetriesIngest;
 use App\Http\Controllers\UserProfileController;
+use App\Jobs\BaseStatsTrack;
 use App\Jobs\QueuedVerifyEmailJob;
+use App\Jobs\ResolvePendingStatsViews;
 use App\Jobs\SendAnnouncementToUser;
 use App\Jobs\SendLifecycleMail;
 use App\Jobs\SendProjectAlert;
@@ -95,3 +98,8 @@ it('retries the jobs that send mails', function (string $job): void {
     expect(class_uses_recursive($job))->toContain(RetriesDelivery::class)
         ->and(is_subclass_of($job, ShouldQueue::class))->toBeTrue();
 })->with([QueuedVerifyEmailJob::class, SendAnnouncementToUser::class, SendLifecycleMail::class, SendProjectAlert::class, SendProjectReport::class]);
+
+it('retries the ingest jobs with a backoff', function (string $job): void {
+    expect(class_uses_recursive($job))->toContain(RetriesIngest::class)
+        ->and(is_subclass_of($job, ShouldQueue::class))->toBeTrue();
+})->with([BaseStatsTrack::class, ResolvePendingStatsViews::class]);
