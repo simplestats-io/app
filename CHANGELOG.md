@@ -2,6 +2,19 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.25.3 - 2026-12-10
+
+### Changed
+
+- Ingest jobs are retried with a backoff: four attempts (after 5, 30 and 120 seconds) instead of two in a row, so tracking keeps working through a short database restart. This includes the job that matches pending page views to their visitors.
+- Updated npm dependencies (Vue 3.5.47, axios 1.22.0).
+
+### What's Changed
+
+* Bump the npm-minor-and-patch group with 3 updates by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/420
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.25.2...v7.25.3
+
 ## v7.25.2 - 2026-12-07
 
 ### Security
@@ -52,7 +65,7 @@ All notable changes to `simplestats-io/app` will be documented in this file.
 
 ### What's Changed
 
-* Bump laravel/framework from 12.72.0 to 12.74.0 by @dependabot[bot] in https://github.com/simplestats-io/app/pull/419
+* Bump laravel/framework from 12.72.0 to 12.74.0 by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/419
 
 **Full Changelog**: https://github.com/simplestats-io/app/compare/v7.24.0...v7.24.1
 
@@ -164,7 +177,7 @@ All notable changes to `simplestats-io/app` will be documented in this file.
 
 ### What's Changed
 
-* Bump the npm-minor-and-patch group with 2 updates by @dependabot[bot] in https://github.com/simplestats-io/app/pull/417
+* Bump the npm-minor-and-patch group with 2 updates by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/417
 * Accept stats-hit URLs with query characters that browsers send unencoded by @joelclermont in https://github.com/simplestats-io/app/pull/418
 
 **Full Changelog**: https://github.com/simplestats-io/app/compare/v7.18.0...v7.18.1
@@ -294,7 +307,7 @@ All notable changes to `simplestats-io/app` will be documented in this file.
 
 ### What's Changed
 
-* Bump the npm-minor-and-patch group across 1 directory with 5 updates by @dependabot[bot] in https://github.com/simplestats-io/app/pull/415
+* Bump the npm-minor-and-patch group across 1 directory with 5 updates by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/415
 
 **Full Changelog**: https://github.com/simplestats-io/app/compare/v7.14.0...v7.14.1
 
@@ -625,7 +638,7 @@ All notable changes to `simplestats-io/app` will be documented in this file.
 
 ### What's Changed
 
-* Bump the npm-minor-and-patch group with 4 updates by @dependabot[bot] in https://github.com/simplestats-io/app/pull/405
+* Bump the npm-minor-and-patch group with 4 updates by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/405
 
 **Full Changelog**: https://github.com/simplestats-io/app/compare/v7.3.2...v7.3.3
 
@@ -664,7 +677,7 @@ All notable changes to `simplestats-io/app` will be documented in this file.
 
 ### What's Changed
 
-* Bump laravel/framework from 12.70.1 to 12.71.0 by @dependabot[bot] in https://github.com/simplestats-io/app/pull/404
+* Bump laravel/framework from 12.70.1 to 12.71.0 by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/404
 
 **Full Changelog**: https://github.com/simplestats-io/app/compare/v7.2.1...v7.3.0
 
@@ -714,7 +727,7 @@ All notable changes to `simplestats-io/app` will be documented in this file.
 
 ### What's Changed
 
-* Bump the npm-minor-and-patch group with 3 updates by @dependabot[bot] in https://github.com/simplestats-io/app/pull/403
+* Bump the npm-minor-and-patch group with 3 updates by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/403
 
 **Full Changelog**: https://github.com/simplestats-io/app/compare/v7.0.4...v7.1.0
 
@@ -855,10 +868,10 @@ All notable changes to `simplestats-io/app` will be documented in this file.
 
 ### What's Changed
 
-* Bump the npm-minor-and-patch group with 3 updates by @dependabot[bot] in https://github.com/simplestats-io/app/pull/398
-* Bump follow-redirects from 1.16.1 to 1.16.2 by @dependabot[bot] in https://github.com/simplestats-io/app/pull/400
-* Bump glob and sucrase by @dependabot[bot] in https://github.com/simplestats-io/app/pull/401
-* Bump minimatch and sucrase by @dependabot[bot] in https://github.com/simplestats-io/app/pull/402
+* Bump the npm-minor-and-patch group with 3 updates by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/398
+* Bump follow-redirects from 1.16.1 to 1.16.2 by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/400
+* Bump glob and sucrase by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/401
+* Bump minimatch and sucrase by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/402
 * Add per-project access for editors and viewers by @jhhazelaar in https://github.com/simplestats-io/app/pull/399
 
 ### New Contributors
@@ -917,8 +930,8 @@ No action required. Docker installations pick up the release with `docker compos
 
 ### What's Changed
 
-* Bump the github-actions group with 5 updates by @dependabot[bot] in https://github.com/simplestats-io/app/pull/395
-* Bump the npm-minor-and-patch group with 3 updates by @dependabot[bot] in https://github.com/simplestats-io/app/pull/394
+* Bump the github-actions group with 5 updates by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/395
+* Bump the npm-minor-and-patch group with 3 updates by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/394
 
 **Full Changelog**: https://github.com/simplestats-io/app/compare/v6.4.1...v6.5.0
 
@@ -1007,8 +1020,8 @@ No action required. Run `composer install` and `npm ci && npm run build` as usua
 
 ### What's Changed
 
-* Bump driver.js from 1.9.0 to 1.10.1 in the npm-minor-and-patch group by @dependabot[bot] in https://github.com/simplestats-io/app/pull/391
-* Bump follow-redirects from 1.16.0 to 1.16.1 by @dependabot[bot] in https://github.com/simplestats-io/app/pull/392
+* Bump driver.js from 1.9.0 to 1.10.1 in the npm-minor-and-patch group by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/391
+* Bump follow-redirects from 1.16.0 to 1.16.1 by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/392
 
 **Full Changelog**: https://github.com/simplestats-io/app/compare/v6.2.0...v6.2.1
 
@@ -1073,14 +1086,14 @@ No action required. Run `composer install` and `npm ci && npm run build` as usua
 
 ### What's Changed
 
-* Bump ramsey/composer-install from 3 to 4 by @dependabot[bot] in https://github.com/simplestats-io/app/pull/379
-* Bump actions/cache from 4 to 6 by @dependabot[bot] in https://github.com/simplestats-io/app/pull/377
-* Bump actions/checkout from 5 to 7 by @dependabot[bot] in https://github.com/simplestats-io/app/pull/378
-* Bump the npm-minor-and-patch group with 13 updates by @dependabot[bot] in https://github.com/simplestats-io/app/pull/382
+* Bump ramsey/composer-install from 3 to 4 by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/379
+* Bump actions/cache from 4 to 6 by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/377
+* Bump actions/checkout from 5 to 7 by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/378
+* Bump the npm-minor-and-patch group with 13 updates by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/382
 
 ### New Contributors
 
-* @dependabot[bot] made their first contribution in https://github.com/simplestats-io/app/pull/379
+* @dependabot\[bot\] made their first contribution in https://github.com/simplestats-io/app/pull/379
 
 **Full Changelog**: https://github.com/simplestats-io/app/compare/v6.0.1...v6.1.0
 
