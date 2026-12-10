@@ -13,6 +13,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use stdClass;
+use Throwable;
 
 /**
  * Writes page view batches through the query builder, past Eloquent: a StatsVisitor
@@ -76,6 +77,7 @@ class StatsViewIngestService
 
         if (is_null($contributions)) {
             $this->recoverLostCacheIncrements($project, $batchId, $matched, $visitors);
+            $this->finishStoredBatch($project, $batchId, $matched, $visitors);
 
             return;
         }
@@ -87,18 +89,15 @@ class StatsViewIngestService
         $this->markProjectAsViewed($project, $matched, $visitors);
 
         if ($unmatched !== []) {
-            dispatch(new ResolvePendingStatsViews($project->id, $batchId, 0))
-                ->delay(now()->addMinutes(self::PENDING_RETRY_DELAYS_MINUTES[0]));
+            $this->scheduleResolveAttempt($project, $batchId, 0);
         }
     }
 
     public function resolvePending(Project $project, string $batchId, int $attempt): void
     {
         $contributions = [];
-        $matched = [];
-        $visitors = collect();
 
-        $retryLater = DB::transaction(function () use ($project, $batchId, $attempt, &$contributions, &$matched, &$visitors): bool {
+        $retryLater = DB::transaction(function () use ($project, $batchId, $attempt, &$contributions): bool {
             $items = $this->claimPending($project, $batchId);
 
             if ($items === []) {
@@ -120,16 +119,61 @@ class StatsViewIngestService
                 $this->storePending($project, $batchId, $unmatched);
             }
 
+            // Inside the transaction, unlike in ingest(): a retry claims nothing of these views
+            // anymore, so it could not repeat the marking. Last, to keep the row lock short.
+            $this->markProjectAsViewed($project, $matched, $visitors);
+
             return $hasNextAttempt && $unmatched !== [];
         });
 
-        $this->increments->handleViews($project->team_id, $project->id, $contributions);
-        $this->markProjectAsViewed($project, $matched, $visitors);
+        try {
+            $this->increments->handleViews($project->team_id, $project->id, $contributions);
+        } catch (Throwable $e) {
+            // A retry cannot repeat these increments either, so the buckets are dropped for a
+            // recount. Best effort: if that fails too, they stay short until their next rebuild.
+            rescue(fn () => $this->increments->invalidateViewBuckets(
+                $project->team_id,
+                $project->id,
+                array_values(array_unique(array_column($contributions, 'time'))),
+            ), report: false);
 
-        if ($retryLater) {
-            dispatch(new ResolvePendingStatsViews($project->id, $batchId, $attempt + 1))
-                ->delay(now()->addMinutes(self::PENDING_RETRY_DELAYS_MINUTES[$attempt + 1]));
+            throw $e;
+        } finally {
+            // Not left to the retry: after the last try nobody would pick up the re-stored views.
+            if ($retryLater) {
+                $this->scheduleResolveAttempt($project, $batchId, $attempt + 1);
+            }
         }
+    }
+
+    /**
+     * The attempt that stored the batch may have died before the steps behind its commit, so
+     * a retry repeats them. A second resolve job is harmless, pending views are claimed by delete.
+     *
+     * @param  list<ViewItem>  $matched
+     * @param  Collection<string, stdClass>  $visitors
+     */
+    private function finishStoredBatch(Project $project, string $batchId, array $matched, Collection $visitors): void
+    {
+        $pendingHashes = StatsViewPending::where('project_id', $project->id)
+            ->where('batch_id', $batchId)
+            ->pluck('visitor_hash')
+            ->flip();
+
+        // A visitor that showed up since the first attempt is matched now, but its views still wait.
+        $stored = array_values(array_filter($matched, fn (array $item): bool => ! $pendingHashes->has($item['visitor_hash'])));
+
+        $this->markProjectAsViewed($project, $stored, $visitors);
+
+        if ($pendingHashes->isNotEmpty()) {
+            $this->scheduleResolveAttempt($project, $batchId, 0);
+        }
+    }
+
+    private function scheduleResolveAttempt(Project $project, string $batchId, int $attempt): void
+    {
+        dispatch(new ResolvePendingStatsViews($project->id, $batchId, $attempt))
+            ->delay(now()->addMinutes(self::PENDING_RETRY_DELAYS_MINUTES[$attempt]));
     }
 
     /**
@@ -233,8 +277,10 @@ class StatsViewIngestService
      * so the copy is exact and no timezone handling happens in PHP. Rows are written in
      * key order to keep concurrent batches of the same team from deadlocking.
      *
-     * Returns the cache deltas per visitor. The old count is derived from the new one,
-     * so no extra read is needed: an inserted row had 0 views, an updated one at least 1.
+     * Returns the cache deltas per visitor. Below the cap the old count is derived from the
+     * new one without an extra read: an inserted row had 0 views, an updated one at least 1.
+     * A row at the cap hides how many views were cut off, so its old count is read in
+     * RETURNING, where a subquery still sees the snapshot from before this statement.
      *
      * @param  list<ViewItem>  $items
      * @param  Collection<string, stdClass>  $visitors
@@ -283,7 +329,10 @@ class StatsViewIngestService
             ON CONFLICT (stats_visitor_id) DO UPDATE
             SET views = LEAST(stats_visitor_views.views + EXCLUDED.views, '.$cap.'),
                 last_viewed_at = GREATEST(stats_visitor_views.last_viewed_at, EXCLUDED.last_viewed_at)
-            RETURNING stats_visitor_id, views, (xmax = 0) AS inserted',
+            RETURNING stats_visitor_id, views, (xmax = 0) AS inserted,
+                CASE WHEN views >= '.$cap.' THEN (
+                    SELECT previous.views FROM stats_visitor_views previous WHERE previous.stats_visitor_id = stats_visitor_views.stats_visitor_id
+                ) END AS views_before_cap',
             $visitorBindings,
         );
 
@@ -303,7 +352,8 @@ class StatsViewIngestService
 
         foreach ($stored as $row) {
             $newViews = (int) $row->views;
-            $oldViews = $row->inserted ? 0 : max(1, $newViews - $perVisitor[(int) $row->stats_visitor_id][1]);
+            // Both are lower bounds: the read at the cap misses a batch that committed meanwhile.
+            $oldViews = $row->inserted ? 0 : max(1, $newViews - $perVisitor[(int) $row->stats_visitor_id][1], (int) $row->views_before_cap);
 
             $increments = array_filter([
                 'pd_view' => $newViews - $oldViews,

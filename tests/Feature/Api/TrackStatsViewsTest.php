@@ -7,6 +7,8 @@ use App\Models\Project;
 use App\Models\StatsViewBatch;
 use App\Models\StatsViewPending;
 use App\Models\StatsVisitor;
+use App\Services\StatsAggregationsService;
+use App\Services\StatsIncrementService;
 use App\Services\StatsViewIngestService;
 use Database\Seeders\TestUserSeeder;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -133,6 +135,7 @@ test('a resent batch is reported as duplicate and not counted again', function (
 });
 
 test('a job that runs twice for the same batch counts its views once', function (): void {
+    Queue::fake([ResolvePendingStatsViews::class]);
     $visitor = createViewsVisitor($this->project, 'hash-a');
     $items = [['visitor_hash' => 'hash-a', 'page' => '/', 'views' => 2, 'last_viewed_at' => now()->getTimestamp()]];
     $batchId = (string) Str::uuid();
@@ -143,6 +146,7 @@ test('a job that runs twice for the same batch counts its views once', function 
 
     expect(totalViewsOf($visitor))->toBe(2)
         ->and(pageViewsOf($visitor))->toBe(['/' => 2]);
+    Queue::assertNotPushed(ResolvePendingStatsViews::class);
 });
 
 test('views per visitor-day are capped by the backend', function (): void {
@@ -277,6 +281,68 @@ test('pending views are retried and dropped after the last attempt', function ()
     (new ResolvePendingStatsViews($this->project->id, $payload['batch_id'], count(StatsViewIngestService::PENDING_RETRY_DELAYS_MINUTES) - 1))->handle($ingest);
 
     $this->assertDatabaseMissing('stats_views_pending', ['batch_id' => $payload['batch_id']]);
+});
+
+test('a resolve attempt that fails behind its commit leaves the project marked, the cache buckets dropped and the next attempt scheduled', function (bool $droppingFailsToo): void {
+    Queue::fake([ResolvePendingStatsViews::class]);
+    $payload = viewsPayload([viewItem('hash-late', '/docs', 2), viewItem('hash-never')]);
+    $this->postJson('/api/v1/stats-views', $payload, apiHeaders($this->token))->assertOk();
+    $visitor = createViewsVisitor($this->project, 'hash-late');
+    $visitorTime = DB::table('stats_visitors')->where('id', $visitor->id)->value('time');
+    $calls = 0;
+    $this->instance(StatsIncrementService::class, Mockery::mock(StatsIncrementService::class.'[handleViews,invalidateViewBuckets]', [resolve(StatsAggregationsService::class)])
+        ->shouldReceive('handleViews')->twice()->andReturnUsing(function (int $teamId, int $projectId, array $contributions) use (&$calls): void {
+            throw_if($calls++ === 0, RuntimeException::class, 'deadlock detected');
+
+            expect($contributions)->toBe([]);
+        })
+        ->shouldReceive('invalidateViewBuckets')->once()->with($this->project->team_id, $this->project->id, [$visitorTime])
+        ->andReturnUsing(fn () => throw_if($droppingFailsToo, LogicException::class, 'still down'))
+        ->getMock());
+    $job = new ResolvePendingStatsViews($this->project->id, $payload['batch_id'], 0);
+
+    expect(fn () => $job->handle(resolve(StatsViewIngestService::class)))->toThrow(RuntimeException::class, 'deadlock detected');
+
+    Queue::assertPushed(ResolvePendingStatsViews::class, fn (ResolvePendingStatsViews $job): bool => $job->attempt === 1);
+    $this->assertDatabaseHas('projects', ['id' => $this->project->id, 'page_views_since' => $visitorTime]);
+
+    $job->handle(resolve(StatsViewIngestService::class));
+
+    expect(totalViewsOf($visitor))->toBe(2);
+    $this->assertDatabaseHas('stats_views_pending', ['batch_id' => $payload['batch_id'], 'visitor_hash' => 'hash-never']);
+})->with([
+    'the buckets are dropped' => [false],
+    'dropping the buckets fails too' => [true],
+]);
+
+test('a retry after a failure behind the commit still schedules the resolve attempt and marks the project', function (): void {
+    Queue::fake([ResolvePendingStatsViews::class]);
+    $this->instance(StatsIncrementService::class, Mockery::mock(StatsIncrementService::class.'[handleViews]', [resolve(StatsAggregationsService::class)])
+        ->shouldReceive('handleViews')->once()->andThrow(new RuntimeException('cache store down'))
+        ->getMock());
+    $visitor = createViewsVisitor($this->project, 'hash-a', '2026-11-15 10:00:00');
+    $items = [
+        ['visitor_hash' => 'hash-a', 'page' => '/', 'views' => 2, 'last_viewed_at' => now()->getTimestamp()],
+        ['visitor_hash' => 'hash-late', 'page' => '/docs', 'views' => 1, 'last_viewed_at' => now()->getTimestamp()],
+    ];
+    $batchId = (string) Str::uuid();
+    $ingest = resolve(StatsViewIngestService::class);
+
+    expect(fn () => $ingest->ingest($this->project, $batchId, $items))->toThrow(RuntimeException::class, 'cache store down');
+    Queue::assertNotPushed(ResolvePendingStatsViews::class);
+    $lateVisitor = createViewsVisitor($this->project, 'hash-late', '2026-11-10 08:00:00');
+
+    $ingest->ingest($this->project, $batchId, $items);
+
+    expect(totalViewsOf($visitor))->toBe(2)
+        ->and(totalViewsOf($lateVisitor))->toBeNull();
+    Queue::assertPushed(ResolvePendingStatsViews::class, fn (ResolvePendingStatsViews $job): bool => $job->batchId === $batchId && $job->attempt === 0);
+    $this->assertDatabaseHas('stats_views_pending', ['batch_id' => $batchId, 'visitor_hash' => 'hash-late', 'views' => 1]);
+    $this->assertDatabaseHas('projects', [
+        'id' => $this->project->id,
+        'page_views_since' => '2026-11-15 10:00:00',
+        'page_views_seen_at' => '2026-11-15',
+    ]);
 });
 
 test('a visitor hash of another project is never matched', function (): void {

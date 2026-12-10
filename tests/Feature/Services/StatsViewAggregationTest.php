@@ -160,6 +160,25 @@ it('increments cached buckets to the same values a recomputation yields, across 
         ->and(viewKeys($this->service->getAggregatedData($chrome)['2026-06-14']))->toBe($incrementedChrome);
 });
 
+it('increments a cached bucket only by the views that still fit under the cap', function (): void {
+    $cap = StatsViewIngestService::MAX_VIEWS_PER_VISITOR_DAY;
+    viewVisitor($this->project, 'a', $this->now);
+    viewVisitor($this->project, 'b', $this->now);
+    $filter = ($this->dayFilter)();
+    $this->service->getAggregatedData($filter);
+
+    ingestViews($this->ingest, $this->project, ['a' => ['/' => $cap - 5], 'b' => ['/' => 2]]);
+    ingestViews($this->ingest, $this->project, ['a' => ['/' => 10], 'b' => ['/' => $cap + 100]]);
+    ingestViews($this->ingest, $this->project, ['a' => ['/' => 3]]);
+    $incremented = viewKeys($this->service->getAggregatedData($filter)['2026-06-14']);
+
+    expect($incremented)->toBe(['pd_visitor' => 2, 'pd_view' => 2 * $cap, 'pd_viewer' => 2, 'pd_bounce' => 0]);
+
+    StatsAggregation::query()->delete();
+
+    expect(viewKeys($this->service->getAggregatedData($filter)['2026-06-14']))->toBe($incremented);
+});
+
 it('increments a closed bucket in place instead of dropping it', function (): void {
     viewVisitor($this->project, 'yesterday', '2026-06-13 09:00:00');
     $filter = ($this->dayFilter)(['rangeAmount' => 2]);
