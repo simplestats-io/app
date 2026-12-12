@@ -84,6 +84,20 @@ if (import.meta.env.VITE_APP_ENV && import.meta.env.VITE_APP_ENV !== 'production
     appName = import.meta.env.VITE_APP_ENV +' '+import.meta.env.VITE_APP_NAME;
 }
 
+// A tab opened before a deploy still requests the old hashed chunks, which the new release
+// no longer serves. A reload fetches the current build. The entry file name changes whenever
+// the build does, so remembering it reloads a tab once per build and a chunk that stays
+// unreachable (ad blocker, broken deploy) cannot cause a reload loop. Offline the import
+// fails as well, and a reload would swap the page for the browser's error page.
+window.addEventListener('vite:preloadError', () => {
+    if (!navigator.onLine || sessionStorage.getItem('staleChunkReload') === import.meta.url) {
+        return;
+    }
+
+    sessionStorage.setItem('staleChunkReload', import.meta.url);
+    window.location.reload();
+});
+
 createInertiaApp({
     // Pages that end their title with the brand themselves (the landing page puts the keyword first for SEO) skip the prefix.
     title: (title) => (title.endsWith(`| ${import.meta.env.VITE_APP_NAME}`) ? title : `${appName} - ${title}`),
