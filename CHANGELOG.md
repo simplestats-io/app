@@ -2,6 +2,15 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.26.0 - 2026-12-12
+
+### Added
+
+- Projects: the "Your Projects" list has a search field as soon as it spans more than one page. It matches the project name and the domain.
+- Projects: each row now shows the domain below the project name.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.25.4...v7.26.0
+
 ## v7.25.4 - 2026-12-10
 
 ### Fixed
