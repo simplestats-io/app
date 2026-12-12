@@ -13,6 +13,7 @@ use App\Services\Gsc\GscConnectionService;
 use App\Services\StatsAggregationsService;
 use Closure;
 use Illuminate\Contracts\Auth\StatefulGuard;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -28,8 +29,15 @@ class ProjectController extends Controller
 
     public function index(Request $request): Response
     {
+        $search = $request->validate(['search' => ['nullable', 'string', 'max:255']])['search'] ?? '';
+
         return Inertia::render('Projects/Index', [
-            'projects' => Project::orderBy('created_at', 'desc')->paginate(10),
+            'projects' => Project::query()
+                ->when($search !== '', fn (Builder $query) => $query->search($search))
+                ->orderBy('created_at', 'desc')
+                ->paginate(10)
+                ->withQueryString(),
+            'search' => $search,
             'usages' => Project::getUsages(),
             'flags' => Project::getFlags(),
             'permissions' => [

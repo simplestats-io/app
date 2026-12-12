@@ -16,6 +16,7 @@ import ChevronRightIcon from "bootstrap-icons/icons/chevron-right.svg?component"
 
 defineProps({
     projects: Object,
+    search: String,
     permissions: Object,
     usages: Object,
     flags: Object,
@@ -110,11 +111,11 @@ const appName = import.meta.env.VITE_APP_NAME;
                     </template>
                 </FormSection>
 
-                <div v-if="projects.total > 0">
+                <div v-if="projects.total > 0 || search">
                     <SectionBorder />
 
                     <div class="mt-10 sm:mt-0">
-                        <ActionTable :links="projects.links" >
+                        <ActionTable :links="projects.links" :search="search" search-placeholder="Search projects...">
                             <template #title>
                                 Your Projects
                             </template>
@@ -130,8 +131,11 @@ const appName = import.meta.env.VITE_APP_NAME;
                                 <tr class="hover:bg-gray-50 dark:hover:bg-dark-700 text-gray-700 dark:text-dark-300" v-for="project in projects.data" :key="project.uuid">
                                     <td class="border-t">
                                         <Link class="flex items-center px-6 py-4 focus:text-indigo-500" :href="route('projects.show', project)">
-                                            <ProjectFavicon :domain="project.domain" size="size-7" class="mr-2" />
-                                            {{ project.name }}
+                                            <ProjectFavicon :domain="project.domain" size="size-7" class="mr-3" />
+                                            <div>
+                                                <div>{{ project.name }}</div>
+                                                <div v-if="project.domain" class="text-sm text-gray-500 dark:text-dark-400">{{ project.domain }}</div>
+                                            </div>
                                         </Link>
                                     </td>
 
@@ -139,6 +143,11 @@ const appName = import.meta.env.VITE_APP_NAME;
                                         <Link class="flex items-center px-4" :href="route('projects.show', project)">
                                             <ChevronRightIcon class="size-6" />
                                         </Link>
+                                    </td>
+                                </tr>
+                                <tr v-if="search && projects.total === 0">
+                                    <td class="border-t px-6 py-4 text-gray-500 dark:text-dark-400">
+                                        No projects match your search.
                                     </td>
                                 </tr>
                             </template>

@@ -154,6 +154,19 @@ class Project extends Model implements AuthenticatableContract, NotifiableToUser
         $query->where('page_views_seen_at', '>=', $this->pageViewsVisibleSince());
     }
 
+    /**
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function search(Builder $query, string $term): void
+    {
+        $pattern = '%'.addcslashes($term, '%_\\').'%';
+
+        $query->where(fn (Builder $query) => $query
+            ->whereLike('name', $pattern)
+            ->orWhereLike('domain', $pattern));
+    }
+
     private function pageViewsVisibleSince(): string
     {
         return now()->subDays(self::PAGE_VIEWS_VISIBLE_DAYS)->toDateString();
