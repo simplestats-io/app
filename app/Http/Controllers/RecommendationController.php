@@ -17,6 +17,8 @@ class RecommendationController extends Controller
 
     public function index(Request $request): Response
     {
+        abort_unless(RecommendationService::isEnabled(), 404);
+
         $team = $this->recommendations->personalTeam($request->user());
 
         abort_unless($team instanceof Team, 403);

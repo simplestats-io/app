@@ -47,6 +47,11 @@ routeTesting('all GET routes')
     ->setUp(function (string $method, string $uri): void {
         // if ($uri !== 'user/confirm-password') return; // only for tests
 
+        // the recommendation program only exists on the SaaS, self-hosted answers 404
+        if ($uri === 'recommendations') {
+            $this->skipUnlessSaas();
+        }
+
         // public marketing pages redirect to the login on self-hosted
         if (in_array($uri, ['/', 'blog', 'imprint', 'dpa', 'trademark', 'security', 'changelog', 'laravel-analytics', 'laravel-rust-analytics', 'laravel-go-analytics']) || str_starts_with($uri, 'docs/')) {
             $this->skipUnlessSaas();
