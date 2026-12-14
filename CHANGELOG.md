@@ -2,6 +2,30 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.27.0 - 2026-12-14
+
+### Security
+
+This release contains security fixes. Please update your self-hosted installation.
+
+- Hardened the dynamic environment favicon route.
+- Tightened how a password can be set on an account.
+- Regenerating a project token now uses a POST request.
+
+### Upgrade notes
+
+- Includes a database migration, run `php artisan migrate` as usual.
+
+### Added
+
+- Report and alert mails show the project's favicon and domain.
+
+### Fixed
+
+- Open tabs reload when a lazy loaded chunk is missing after a deploy.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.26.0...v7.27.0
+
 ## v7.26.0 - 2026-12-12
 
 ### Added
