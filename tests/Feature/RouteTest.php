@@ -20,7 +20,7 @@ $exclude = [
     'oauth/*',
     'spark/*',
     'billing/*',
-    'projects/{project}/*', // token-view & token-regenerate routes
+    'projects/{project}/*', // token-view route
     'blog/{slug}', // requires a real slug, tested separately in BlogTest
     'compliance/{page?}', // restricted to known pages, tested in CompliancePagesTest
     'og-image/*', // requires a generated og-image filename

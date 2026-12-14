@@ -60,7 +60,7 @@ const confirmApiTokenRegeneration = (project) => {
 };
 
 const regenerateApiToken = () => {
-    regenerateApiTokenForm.get(route('projects.token-regenerate', [apiTokenBeingRegenerated.value]), {
+    regenerateApiTokenForm.post(route('projects.token-regenerate', [apiTokenBeingRegenerated.value]), {
         preserveScroll: true,
         preserveState: true,
         onSuccess: () => {

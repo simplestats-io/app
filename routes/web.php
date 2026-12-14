@@ -206,7 +206,7 @@ Route::middleware([
     Route::post('projects/{project}/share-links', [ShareLinkController::class, 'store'])->name('projects.share-links.store');
     Route::delete('share-links/{shareLink}', [ShareLinkController::class, 'destroy'])->name('share-links.destroy');
     Route::get('projects/{project}/token-view', [ProjectController::class, 'tokenView'])->name('projects.token-view');
-    Route::get('projects/{project}/token-regenerate', [ProjectController::class, 'tokenRegenerate'])->name('projects.token-regenerate');
+    Route::post('projects/{project}/token-regenerate', [ProjectController::class, 'tokenRegenerate'])->name('projects.token-regenerate');
     Route::put('projects/{project}/user-link-url', [ProjectController::class, 'updateUserLinkUrl'])->name('projects.user-link-url.update');
 
     // Google Search Console (one connection per project; the callback url is registered at Google)
