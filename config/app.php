@@ -43,6 +43,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Recommendation Program (SaaS only)
+    |--------------------------------------------------------------------------
+    |
+    | Recommended teams get the Paddle discount code below for their first month (env based, the
+    | repo is public and a committed code could be redeemed by anyone; the code must exist in
+    | Paddle, enabled for checkout and limited to the monthly prices). Without a code the
+    | program still runs, only the recommended side gets nothing. The recommender's free months
+    | are granted by hand via the Filament "Recommendations" page.
+    |
+    */
+
+    'recommendation' => [
+        'discount_code' => env('RECOMMENDATION_DISCOUNT_CODE'),
+        'max_months_per_year' => 12,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Self-Hosted API Rate Limit
     |--------------------------------------------------------------------------
     |

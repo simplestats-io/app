@@ -7,6 +7,7 @@ use App\Models\LifecycleMail;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\Lifecycle\DataStoppedNotification;
+use App\Notifications\Lifecycle\HappyPathFeedbackNotification;
 use App\Notifications\Lifecycle\InactiveCaseStudyNotification;
 use App\Notifications\Lifecycle\InactiveHelpNotification;
 use App\Notifications\Lifecycle\InstallationReminderNotification;
@@ -43,6 +44,7 @@ class LifecycleMailService
         InactiveHelpNotification::class,
         WinBackNotification::class,
         UpgradeOfferNotification::class,
+        HappyPathFeedbackNotification::class,
     ];
 
     /**

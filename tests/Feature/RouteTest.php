@@ -33,6 +33,7 @@ $exclude = [
     'search-console/*', // Google OAuth callback, covered in GscConnectionControllerTest
     'lifecycle-mails/{lifecycleMail}/click', // signed link with a target url, covered in LifecycleMailTrackingTest
     'share/{token}', // needs an existing share token, covered in ShareLinkTest
+    'r/{code}', // needs a recommendation code of eight characters, covered in RecommendationTest
 
     '{locale}', // localized routes, tested in LocalizationTest
     '{locale}/*',

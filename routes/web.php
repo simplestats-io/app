@@ -26,6 +26,7 @@ use App\Http\Controllers\LifecycleMailOptOutController;
 use App\Http\Controllers\LoginSummaryController;
 use App\Http\Controllers\PowerUserController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SetupInstallController;
 use App\Http\Controllers\SetupProjectController;
@@ -109,6 +110,7 @@ Route::middleware('signed')->group(function (): void {
     Route::get('/lifecycle-mails/{lifecycleMail}/click', [LifecycleMailClickController::class, 'show'])->whereUuid('lifecycleMail')->name('lifecycle-mails.click');
 });
 Route::get('/changelog', [ChangelogController::class, 'index'])->name('changelog');
+Route::get('/r/{code}', [RecommendationController::class, 'show'])->where('code', '[a-z0-9]{8}')->name('recommendations.show');
 Route::get('/share/{token}', [ShareLinkController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:share-link')->name('share-links.show');
 
 // Blog (not localized)
@@ -187,6 +189,9 @@ Route::middleware([
     Route::post('ai/pending-actions/{pendingAction}/confirm', [AiPendingActionController::class, 'confirm'])->whereUuid('pendingAction')->middleware('throttle:30,1')->name('ai.pending-actions.confirm');
     Route::delete('ai/pending-actions/{pendingAction}', [AiPendingActionController::class, 'destroy'])->whereUuid('pendingAction')->middleware('throttle:30,1')->name('ai.pending-actions.destroy');
     Route::post('stats/hide-free-plan-warning', [StatsController::class, 'hideFreePlanWarning'])->name('stats.hide-free-plan-warning');
+
+    Route::get('recommendations', [RecommendationController::class, 'index'])->name('recommendations.index');
+    Route::post('recommendations/hide-hint', [RecommendationController::class, 'hideHint'])->name('recommendations.hide-hint');
 
     Route::resource('custom-presets', CustomStatsRangePresetController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['custom-presets' => 'customPreset']);
     Route::post('custom-presets/builtin-visibility', [CustomStatsRangePresetController::class, 'updateBuiltinVisibility'])->name('custom-presets.builtin-visibility');

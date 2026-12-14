@@ -7,6 +7,7 @@ import RetentionCurveChart from "@/Pages/Dashboard/Partials/RetentionCurveChart.
 import EngagementCharts from "@/Pages/Dashboard/Partials/EngagementCharts.vue";
 import StatsGroups from "@/Pages/Dashboard/Partials/StatsGroups/StatsGroups.vue";
 import FreePlanWarning from "@/Pages/Dashboard/Partials/FreePlanWarning.vue";
+import RecommendationHint from "@/Pages/Dashboard/Partials/RecommendationHint.vue";
 import AwaitingFirstData from "@/Pages/Dashboard/Partials/AwaitingFirstData.vue";
 import SubscriptionPlanAlarm from "@/Pages/Dashboard/Partials/SubscriptionPlanAlarm.vue";
 import {ref} from "vue";
@@ -26,6 +27,7 @@ const props = defineProps({
     topReferers: Object,
     rangeTypes: Array,
     freePlanWarning: Object,
+    recommendationHint: {type: Object, default: null},
     subscriptionPlanAlarm: Array,
     usageBits: Object,
     flagBits: Object,
@@ -70,9 +72,11 @@ const currentProject = props.teamStats.projects[props.filters.project_id] ?? pro
     <AppLayout title="Dashboard" :fullscreen="true">
 <!--        <template #header>Dashboard</template>-->
 
-        <div v-if="freePlanWarning.show">
+        <RecommendationHint v-if="recommendationHint?.type === 'welcome'" :hint="recommendationHint" />
+        <div v-else-if="freePlanWarning.show">
             <FreePlanWarning />
         </div>
+        <RecommendationHint v-else-if="recommendationHint" :hint="recommendationHint" />
         <div v-if="subscriptionPlanAlarm.length > 0" class="mb-6">
             <SubscriptionPlanAlarm :subscriptionPlanAlarm="subscriptionPlanAlarm" />
         </div>

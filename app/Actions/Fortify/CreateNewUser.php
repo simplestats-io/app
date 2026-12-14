@@ -7,6 +7,7 @@ use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
 use App\Rules\SignedUrl;
+use App\Services\RecommendationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -82,7 +83,7 @@ class CreateNewUser implements CreatesNewUsers
                 // also gets a team so they have something to put data in.
                 $hasInvitation = $invitationRequest && $invitation;
                 if (config('app.app_type') === 'saas' || ! $hasInvitation) {
-                    $this->createTeam($user);
+                    $this->createTeam($user, attributeRecommendation: ! $hasInvitation);
                 }
 
                 if ($hasInvitation) {
@@ -104,12 +105,18 @@ class CreateNewUser implements CreatesNewUsers
     /**
      * Create a personal team for the user.
      */
-    protected function createTeam(User $user): void
+    protected function createTeam(User $user, bool $attributeRecommendation = true): void
     {
-        $user->ownedTeams()->save(Team::forceCreate([
+        $team = Team::forceCreate([
             'user_id' => $user->id,
             'name' => explode(' ', $user->name, 2)[0]."'s Team",
             'personal_team' => true,
-        ]));
+        ]);
+        $user->ownedTeams()->save($team);
+
+        // An invitee's personal team stays unused, it is no new customer.
+        if ($attributeRecommendation) {
+            resolve(RecommendationService::class)->attribute($team);
+        }
     }
 }

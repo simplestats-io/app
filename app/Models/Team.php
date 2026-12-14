@@ -30,6 +30,9 @@ class Team extends JetstreamTeam
         'events_count_monthly',
         'events_count_overall',
         'id',
+        'recommendation_code',
+        'recommendation_rewarded_at',
+        'recommended_by_team_id',
         'user_id',
     ];
 
@@ -89,6 +92,22 @@ class Team extends JetstreamTeam
         return $this->hasMany(LifecycleMail::class);
     }
 
+    /**
+     * @return BelongsTo<Team, $this>
+     */
+    public function recommendedBy(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'recommended_by_team_id');
+    }
+
+    /**
+     * @return HasMany<Team, $this>
+     */
+    public function recommendations(): HasMany
+    {
+        return $this->hasMany(Team::class, 'recommended_by_team_id');
+    }
+
     public function hasReceivedData(): bool
     {
         return $this->events_count_overall > 0;
@@ -140,6 +159,7 @@ class Team extends JetstreamTeam
         return [
             'personal_team' => 'boolean',
             'events_reset_at' => 'datetime',
+            'recommendation_rewarded_at' => 'datetime',
             'ai_api_key' => 'encrypted',
         ];
     }

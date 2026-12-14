@@ -7,6 +7,7 @@ import PersonIcon from "bootstrap-icons/icons/person.svg?component";
 import BellIcon from "bootstrap-icons/icons/bell.svg?component";
 import FileImportIcon from "bootstrap-icons/icons/file-arrow-up.svg?component";
 import CreditCardIcon from "bootstrap-icons/icons/credit-card.svg?component";
+import GiftIcon from "bootstrap-icons/icons/gift.svg?component";
 import GearIcon from "bootstrap-icons/icons/gear.svg?component";
 import StackIcon from "bootstrap-icons/icons/stack.svg?component";
 import ActivityIcon from "bootstrap-icons/icons/activity.svg?component";
@@ -92,6 +93,26 @@ const appType = import.meta.env.VITE_APP_TYPE;
                     <div>Subscription</div>
                 </div>
             </DropdownLink>
+
+            <template v-if="appType === 'saas'">
+                <div class="border-t border-gray-200 dark:border-dark-600" />
+
+                <div class="px-4 pt-2 pb-1 text-xs text-gray-400">
+                    Rewards
+                </div>
+
+                <DropdownLink :href="route('recommendations.index')">
+                    <div class="flex items-start gap-2">
+                        <div class="pt-0.5">
+                            <GiftIcon class="size-4" />
+                        </div>
+                        <div>
+                            <div>Recommendations</div>
+                            <div class="text-xs text-gray-400 whitespace-nowrap">Get free months</div>
+                        </div>
+                    </div>
+                </DropdownLink>
+            </template>
 
             <template v-if="$page.props.isAdmin">
                 <div class="border-t border-gray-200 dark:border-dark-600" />

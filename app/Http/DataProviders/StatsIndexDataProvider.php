@@ -12,6 +12,7 @@ use App\Models\Project;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\AdSpendService;
+use App\Services\RecommendationService;
 use App\Services\RefererService;
 use App\Services\StatsDetailsService;
 use App\Services\StatsService;
@@ -57,6 +58,7 @@ class StatsIndexDataProvider extends AbstractStatsDataProvider
             'retention_cohorts' => $showRetention ? $this->buildRetentionCohorts($teamStats, $filters) : null,
             'plan_breakdown' => $this->planBreakdown($teamStats, $filters),
             'awaitingFirstData' => $this->awaitingFirstData($user),
+            'recommendationHint' => resolve(RecommendationService::class)->dashboardHint($user),
         ]);
     }
 

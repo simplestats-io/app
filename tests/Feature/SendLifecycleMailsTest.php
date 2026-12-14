@@ -6,6 +6,7 @@ use App\Models\StatsVisitor;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\Lifecycle\DataStoppedNotification;
+use App\Notifications\Lifecycle\HappyPathFeedbackNotification;
 use App\Notifications\Lifecycle\InactiveCaseStudyNotification;
 use App\Notifications\Lifecycle\InactiveHelpNotification;
 use App\Notifications\Lifecycle\InstallationReminderNotification;
@@ -510,3 +511,37 @@ it('keeps the three-day gap across all teams of an owner', function (): void {
 
     Notification::assertNothingSent();
 });
+
+function makeHappyPathTeam(object $test, int $teamDays = 20, int $loginDays = 2, int $visitDays = 1): void
+{
+    ageReminderTeam($test, 24 * $teamDays);
+    $test->team->update(['events_count_overall' => 100]);
+    $test->owner->forceFill(['last_login_at' => now()->subDays($loginDays)])->save();
+    createVisitorDaysAgo($test->team, Project::factory()->create(['team_id' => $test->team->id]), $visitDays);
+}
+
+it('asks active owners with flowing data once what convinced them, with their invite link', function (): void {
+    makeHappyPathTeam($this);
+
+    $this->artisan('app:send-lifecycle-mails');
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertSentToTimes($this->owner, HappyPathFeedbackNotification::class, 1);
+
+    $mail = (new HappyPathFeedbackNotification($this->owner, $this->team))->toMail($this->owner);
+
+    expect(implode(' ', $mail->introLines))->toContain(route('recommendations.index'))
+        ->and($mail->replyTo)->not->toBeEmpty();
+});
+
+it('does not send the happy path mail to young teams, absent owners or teams without recent data', function (int $teamDays, int $loginDays, int $visitDays): void {
+    makeHappyPathTeam($this, $teamDays, $loginDays, $visitDays);
+
+    $this->artisan('app:send-lifecycle-mails');
+
+    Notification::assertNotSentTo($this->owner, HappyPathFeedbackNotification::class);
+})->with([
+    'team younger than two weeks' => [10, 2, 1],
+    'no login for over a week' => [20, 9, 1],
+    'no data for days' => [20, 2, 5],
+]);
