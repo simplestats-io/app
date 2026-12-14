@@ -34,6 +34,26 @@ class RecommendationService
         return self::isEnabled() ? $user->personalTeam() : null;
     }
 
+    public function welcomeDiscountCode(User $user): ?string
+    {
+        return $this->discountCodeFor($this->personalTeam($user));
+    }
+
+    /**
+     * A churned owner back on the free plan already used their first month.
+     */
+    public function discountCodeFor(?Team $team): ?string
+    {
+        $code = config('app.recommendation.discount_code');
+
+        return $team?->recommended_by_team_id !== null
+            && filled($code)
+            && $team->billingOwner?->sparkPlan()->name === SubscriptionService::PLAN_FREE
+            && ! self::withPayingOwner(Team::query()->whereKey($team))->exists()
+            ? $code
+            : null;
+    }
+
     /**
      * Members of an agency's team must not be pitched an own account, so the dashboard
      * hint only goes to the owner of the selected team.
@@ -125,14 +145,9 @@ class RecommendationService
         }
 
         $settings = $user->settings ?? [];
-        $discountCode = config('app.recommendation.discount_code');
 
-        // A churned owner back on the free plan already used their first month.
-        if ($team->recommended_by_team_id !== null
-            && filled($discountCode)
-            && ! ($settings[RecommendationHintType::WELCOME->hiddenSetting()] ?? false)
-            && $team->billingOwner?->sparkPlan()->name === SubscriptionService::PLAN_FREE
-            && ! self::withPayingOwner(Team::query()->whereKey($team))->exists()) {
+        if (! ($settings[RecommendationHintType::WELCOME->hiddenSetting()] ?? false)
+            && ($discountCode = $this->discountCodeFor($team)) !== null) {
             return ['type' => RecommendationHintType::WELCOME->value, 'code' => $discountCode];
         }
 

@@ -2,6 +2,7 @@
 
 use App\Models\Team;
 use App\Models\User;
+use App\Notifications\WelcomeMailNotification;
 use App\Services\RecommendationService;
 use Illuminate\Support\Facades\DB;
 use Laravel\Jetstream\Jetstream;
@@ -138,6 +139,23 @@ it('shows recommended owners on the free plan the discount code', function (): v
     recordTransaction($team->owner, '900');
 
     expect(resolve(RecommendationService::class)->dashboardHint($team->owner->fresh())['type'] ?? null)->not->toBe('welcome');
+});
+
+it('puts the discount code into the welcome mail of recommended users who never paid', function (): void {
+    config(['app.recommendation.discount_code' => 'FRIEND', 'app.plan_auto_max_users' => []]);
+    $recommended = registerThroughRecommendation($this, $this->code)->owner;
+    $other = registerThroughRecommendation($this, null, 'other@example.com')->owner;
+    app()->instance('env', 'production');
+
+    $render = fn (User $user): string => (string) (new WelcomeMailNotification($user->fresh()))->toMail($user)->render();
+
+    expect($render($recommended))->toContain('FRIEND')
+        ->and($render($other))->not->toContain('FRIEND');
+
+    // Verifying a changed email resends the welcome mail, possibly to a paying customer.
+    recordTransaction($recommended, '900');
+
+    expect($render($recommended))->not->toContain('FRIEND');
 });
 
 it('rejects unknown hint types', function (): void {
