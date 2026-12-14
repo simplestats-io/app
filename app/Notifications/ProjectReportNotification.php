@@ -6,6 +6,7 @@ use App\DTOs\StatsFilterDto;
 use App\Enums\ComparisonType;
 use App\Enums\StatsRangeType;
 use App\Enums\UserNotificationFrequency;
+use App\Models\Project;
 use App\Models\Team;
 use App\Models\UserNotification;
 use App\Services\StatsAggregationsService;
@@ -49,7 +50,9 @@ class ProjectReportNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $projectName = $this->notification->notifiable->name;
+        /** @var Project $project */
+        $project = $this->notification->notifiable;
+        $projectName = $project->name;
         $timeRange = $this->getTimeRange();
 
         $subject = '📊 '.
@@ -64,6 +67,7 @@ class ProjectReportNotification extends Notification
                 'frequency' => $this->notification->frequency,
                 'timeRange' => $timeRange,
                 'projectName' => $projectName,
+                'projectDomain' => $project->domain,
                 'trackingSettings' => $this->notification->settings['tracking'],
                 'currency' => $this->team->currency,
                 'statsAll' => $this->getStats(),

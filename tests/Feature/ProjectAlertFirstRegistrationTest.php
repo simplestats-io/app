@@ -85,7 +85,10 @@ it('sends the regular alert for later registrations', function (): void {
     $statsUser->sendRegistrationAlerts();
 
     assertRegistrationAlertSent($this->owner, false);
-    expect(registrationAlert($statsUser, false)->toMail($this->owner)->subject)->toBe('🎉 New registration on Acme');
+    $mail = registrationAlert($statsUser, false)->toMail($this->owner);
+
+    expect($mail->subject)->toBe('🎉 New registration on Acme')
+        ->and((string) $mail->render())->toContain('>'.$this->project->domain.'</a>');
 });
 
 it('does not celebrate projects with imported users', function (): void {

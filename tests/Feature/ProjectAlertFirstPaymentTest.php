@@ -93,7 +93,10 @@ it('sends the regular alert for later payments', function (): void {
     $statsPayment->sendPaymentAlerts();
 
     assertAlertSent($this->owner, false);
-    expect(paymentAlert($statsPayment, false)->toMail($this->owner)->subject)->toBe('💵 New payment received on Acme');
+    $mail = paymentAlert($statsPayment, false)->toMail($this->owner);
+
+    expect($mail->subject)->toBe('💵 New payment received on Acme')
+        ->and((string) $mail->render())->toContain('>'.$this->project->domain.'</a>');
 });
 
 it('does not celebrate again after the first payment was refunded and deleted', function (): void {

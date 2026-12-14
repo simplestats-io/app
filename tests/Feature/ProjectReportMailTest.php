@@ -3,14 +3,15 @@
 use App\Enums\UserNotificationFrequency;
 use Illuminate\Mail\Markdown;
 
-function renderProjectReport(array $tracking, string $type, string $name): string
+function renderProjectReport(array $tracking, string $type, string $name, string $projectName = 'Demo', ?string $projectDomain = 'demo.example'): string
 {
     $stats = ['name' => $name, 'visitors' => 10, 'reg' => 2, 'cr' => 20, 'dau' => 1, 'net' => 1000];
 
     return (string) resolve(Markdown::class)->render('emails.project-report', [
         'frequency' => UserNotificationFrequency::WEEKLY,
         'timeRange' => 'Nov 23rd - Nov 29th',
-        'projectName' => 'Demo',
+        'projectName' => $projectName,
+        'projectDomain' => $projectDomain,
         'trackingSettings' => $tracking,
         'currency' => 'EUR',
         'statsAll' => ['pd_visitor' => 10, 'pd_reg' => 2, 'pd_cr' => 20, 'pd_dau' => 1, 'pd_net' => 1000],
@@ -38,4 +39,24 @@ test('pages are shortened at their start, other dimensions at their end', functi
 
 test('a pipe in a breakdown name stays in its cell instead of splitting the row', function (): void {
     expect(renderProjectReport(['visitors' => true], 'track_campaign', 'a|b'))->toContain('>a|b</span></td>');
+});
+
+test('the report shows the favicon and the domain next to the project name', function (): void {
+    expect(renderProjectReport(['visitors' => true], 'track_campaign', 'a'))
+        ->toContain('url=http://demo.example&amp;size=32')
+        ->toContain('>Demo</b>')
+        ->toContain('>demo.example</a>');
+});
+
+test('a project named like its domain shows the domain once', function (): void {
+    expect(renderProjectReport(['visitors' => true], 'track_campaign', 'a', 'Demo.example'))
+        ->toContain('url=http://demo.example&amp;size=32')
+        ->toContain('>Demo.example</b>')
+        ->not->toContain('>demo.example</a>');
+});
+
+test('a project without a domain shows only its name', function (): void {
+    expect(renderProjectReport(['visitors' => true], 'track_campaign', 'a', 'Demo', null))
+        ->toContain('>Demo</b>')
+        ->not->toContain('faviconV2');
 });

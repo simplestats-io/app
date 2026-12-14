@@ -125,7 +125,8 @@ foreach ($statsGroups as $key => $statsGroup) {
 
 ## {{ $timeRange }}
 <br>
-📬 Here is your {{ $frequency->value }} report for <b>{{ $projectName }}</b>:<br>
+📬 Here is your {{ $frequency->value }} report for<br>
+@include('emails.partials.project-identity')
 @component('mail::table')
 {!! $statsTable !!}
 @endcomponent

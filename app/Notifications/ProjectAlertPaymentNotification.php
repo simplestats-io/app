@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Concerns\DescribesStatsOrigin;
+use App\Models\Project;
 use App\Models\StatsPayment;
 use App\Models\StatsUser;
 use App\Models\StatsVisitor;
@@ -41,7 +42,9 @@ class ProjectAlertPaymentNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $projectName = $this->notification->notifiable->name;
+        /** @var Project $project */
+        $project = $this->notification->notifiable;
+        $projectName = $project->name;
 
         $subject = $this->isFirstPayment
             ? '🎉 Your first payment came in on '.$projectName
@@ -58,6 +61,7 @@ class ProjectAlertPaymentNotification extends Notification
             ->subject($subject)
             ->markdown('emails.project-alert-payment', [
                 'projectName' => $projectName,
+                'projectDomain' => $project->domain,
                 'statsPerson' => $statsPerson,
                 'statsTypes' => StatsService::getStatsTypesFlatMap(),
                 'statsPayment' => $this->statsPayment,

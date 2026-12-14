@@ -40,7 +40,9 @@ class ProjectAlertRegistrationNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $projectName = $this->notification->notifiable->name;
+        /** @var Project $project */
+        $project = $this->notification->notifiable;
+        $projectName = $project->name;
 
         $subject = $this->isFirstRegistration
             ? '🎉 Your first registration came in on '.$projectName
@@ -51,6 +53,7 @@ class ProjectAlertRegistrationNotification extends Notification
             ->subject($subject)
             ->markdown('emails.project-alert-registration', [
                 'projectName' => $projectName,
+                'projectDomain' => $project->domain,
                 'statsUser' => $this->statsUser,
                 'statsTypes' => StatsService::getStatsTypesFlatMap(),
                 'isFirstRegistration' => $this->isFirstRegistration,

@@ -11,6 +11,12 @@ Congrats, **{{ $projectName }}** just received its first tracked payment{!! $ori
 
 ## You've just received a new payment on {{ $projectName }}.
 @endif
+@if(filled($projectDomain))
+
+<p style="font-size:14px">
+@include('emails.partials.project-identity', ['showName' => false])
+</p>
+@endif
 
 @component('mail::table')
 | Details|&nbsp;|
