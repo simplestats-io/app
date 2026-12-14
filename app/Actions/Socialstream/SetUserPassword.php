@@ -14,6 +14,8 @@ class SetUserPassword implements SetsUserPasswords
      */
     public function set(mixed $user, array $input): void
     {
+        abort_if($user->password !== null, 403);
+
         Validator::make($input, [
             'password' => ['required', 'string', Password::default(), 'confirmed'],
         ])->validateWithBag('setPassword');
