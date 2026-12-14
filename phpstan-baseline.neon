@@ -2287,6 +2287,12 @@ parameters:
 			path: app/Services/LoginSummaryService.php
 
 		-
+			message: '#^Access to property \$name on an unknown class Spark\\Plan\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Services/RecommendationService.php
+
+		-
 			message: '#^Method App\\Services\\RefererService\:\:getTopReferers\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
 			identifier: missingType.generics
 			count: 1
