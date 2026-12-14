@@ -1,6 +1,6 @@
 <?php
 
-use BeyondCode\LaravelFavicon\Generators\EnvironmentGenerator;
+use App\Services\AllowlistedFaviconGenerator;
 
 return [
 
@@ -66,6 +66,6 @@ return [
      * makes use of the environment settings defined in this file.
      * But you can create your own favicon generator if you want.
      */
-    'generator' => EnvironmentGenerator::class,
+    'generator' => AllowlistedFaviconGenerator::class,
 
 ];
