@@ -88,7 +88,7 @@ GitHub Actions run on every push to `main` and every PR: `tests.yml` (Pest incl.
 
 Topic rules live in `.ai/rules/*.md` and apply to the paths in their front matter (`.ai/rules/index.md` maps globs to files, Boost regenerates it). Read the matching rule file before planning or editing such a file. Releases, deploys, tags and changelogs follow the `release` skill (`.ai/skills/release/SKILL.md`). A few of their rules apply everywhere, so they are repeated here:
 
-- **Octane:** code runs under Octane and PHP-FPM. No request state in static properties, singletons or globals; use `scoped()` for request-dependent services; never rely on `getcwd()`, use `base_path()` / `public_path()` (`.ai/rules/runtime.md`).
+- **Octane:** code runs under Octane and PHP-FPM. No request state in static properties, singletons or globals; use `scoped()` for request-dependent services; never rely on `getcwd()`, use `base_path()` / `public_path()`; an env change only takes effect after the workers restart, so mention that whenever you suggest one (`.ai/rules/runtime.md`).
 - **Project access:** Editors and Viewers can be limited to selected projects. Raw stats SQL that bypasses `StatsFilterConditionsBuilder` must apply `AppHelper::accessibleProjectIds()` itself, and new models with a `project_id` read in the web app need `HasProjectAccessScope` (`.ai/rules/team-access.md`).
 - **`$team->owner` can be null** on a live team (soft-deleted owner in the grace window). Plan and limit lookups use `Team::billingOwner`; API, console and queue code must be null-safe (`.ai/rules/team-access.md`).
 - **Mails are always queued with retries** (`RetriesDelivery`, enforced by the arch test); mails with team-scoped data are sent by an id-only job (`.ai/rules/mails.md`).
