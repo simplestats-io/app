@@ -2,6 +2,18 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.29.0 - 2026-12-17
+
+### Added
+
+- New command `php artisan app:create-team {name} {owner-email}` to add further teams on self-hosted installations, for example one per business or client. The owner switches to the new team in the team menu, finishes its setup and invites people. Before, this needed a second user account.
+
+### Upgrade notes
+
+No action required.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.28.0...v7.29.0
+
 ## v7.28.0 - 2026-12-17
 
 ### Added
