@@ -2,6 +2,23 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.28.0 - 2026-12-17
+
+### Added
+
+- After two weeks of incoming data, the admin of a self-hosted installation (the first user) gets one mail and a dismissible note on the dashboard asking to share SimpleStats with a GitHub star or a post on X. Owners of other teams are never asked, and the mail has an unsubscribe link.
+- The self-hosted docs explain how to add more teams, for example one per client: every user created with `php artisan app:create-new-user` gets their own team.
+
+### Upgrade notes
+
+No action required. The scheduler now also runs `app:send-lifecycle-mails --self-hosted` on self-hosted installations, which only sends the mail above.
+
+### What's Changed
+
+* Bump the npm-minor-and-patch group with 2 updates by @dependabot\[bot\] in https://github.com/simplestats-io/app/pull/421
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.27.0...v7.28.0
+
 ## v7.27.0 - 2026-12-14
 
 ### Security
