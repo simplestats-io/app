@@ -63,6 +63,8 @@ docker compose up -d
 docker compose exec app php artisan app:create-new-user "Jane Doe" jane@example.com "a-secure-password"
 ```
 
+Sign-up is invitation-only: nobody can register an account on their own, people join a team through its invitation link. Every user created with `app:create-new-user` gets their own team, so to add another team (for example one per client), create its owner with the same command. The owner can then invite people, and anyone who belongs to several teams switches between them in the team menu.
+
 All other settings from [.env.example](https://github.com/simplestats-io/app/blob/main/.env.example) (backups, AI assistant, GeoIP, Horizon tuning, ...) can be added to the same `.env`, it is passed to every container. The data lives in Docker volumes: `pgdata` (database), `storage` (uploads, imports, local backups) and `redisdata`.
 
 To use an external PostgreSQL or Redis, set `DB_HOST` / `REDIS_HOST` in `.env` and drop the bundled service in a `docker-compose.override.yml`.
