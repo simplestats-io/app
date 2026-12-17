@@ -190,7 +190,7 @@ After the installation is finished, make sure to create the first user (it becom
 php artisan app:create-new-user {name} {email} {password}
 ```
 
-**Note:** in the self-hosted version, new users can only register an account with a team invitation. Every user created with `app:create-new-user` gets their own team, so run it again to add another team (for example one per client).
+**Note:** in the self-hosted version, new users can only register an account with a team invitation. Every user created with `app:create-new-user` gets their own team. To add another team for an existing user (for example one per business or client), run `php artisan app:create-team {name} {owner-email}`.
 
 ### Client Package
 
