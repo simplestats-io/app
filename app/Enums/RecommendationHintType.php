@@ -10,6 +10,7 @@ enum RecommendationHintType: string
 
     case INVITE = 'invite';
     case WELCOME = 'welcome';
+    case SHARE = 'share';
 
     public function title(): string
     {
@@ -32,6 +33,7 @@ enum RecommendationHintType: string
         return match ($this) {
             self::INVITE => 'hideRecommendationInvite',
             self::WELCOME => 'hideRecommendationWelcome',
+            self::SHARE => 'hideRecommendationShare',
         };
     }
 }

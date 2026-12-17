@@ -1,6 +1,7 @@
 <script setup>
 import {Link, router} from '@inertiajs/vue3';
 import GiftIcon from 'bootstrap-icons/icons/gift.svg?component';
+import HeartIcon from 'bootstrap-icons/icons/heart.svg?component';
 import CloseIcon from 'bootstrap-icons/icons/x-lg.svg?component';
 
 const props = defineProps({
@@ -16,9 +17,16 @@ const hide = () => {
 
 <template>
     <div class="flex items-center gap-3 px-4 py-3 mb-6 rounded-md border border-indigo-200 bg-indigo-50 text-sm text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-100">
-        <GiftIcon class="size-5 shrink-0 text-indigo-500" />
+        <HeartIcon v-if="hint.type === 'share'" class="size-5 shrink-0 text-indigo-500" />
+        <GiftIcon v-else class="size-5 shrink-0 text-indigo-500" />
         <div class="flex-1">
-            <template v-if="hint.type === 'welcome'">
+            <template v-if="hint.type === 'share'">
+                Enjoying {{ appName }}? It's a small open source project, so word of mouth helps it most.
+                <a class="font-bold underline" :href="hint.githubUrl" target="_blank" rel="noopener">Star it on GitHub</a>
+                or
+                <a class="font-bold underline" :href="hint.shareUrl" target="_blank" rel="noopener">share it on X</a>.
+            </template>
+            <template v-else-if="hint.type === 'welcome'">
                 You joined {{ appName }} through a recommendation: use the code
                 <span class="font-mono font-bold">{{ hint.code }}</span>
                 at checkout and get your first month on any monthly plan for free.

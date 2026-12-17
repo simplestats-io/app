@@ -7,6 +7,7 @@ use App\Models\Team;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -19,6 +20,8 @@ class RecommendationService
     public const string SESSION_KEY = 'recommendation_code';
 
     private const int INVITE_HINT_AFTER_DAYS = 14;
+
+    public const string GITHUB_URL = 'https://github.com/simplestats-io/app';
 
     public static function isEnabled(): bool
     {
@@ -134,10 +137,14 @@ class RecommendationService
      * The welcome hint brings the recommended owner the discount code, the invite hint
      * asks owners who have used the app for a while to share their link.
      *
-     * @return array{type: string, code?: string}|null
+     * @return array{type: string, code?: string, githubUrl?: string, shareUrl?: string}|null
      */
     public function dashboardHint(User $user): ?array
     {
+        if (! self::isEnabled()) {
+            return $this->selfHostedShareHint($user);
+        }
+
         $team = $this->ownedCurrentTeam($user);
 
         if (! $team instanceof Team) {
@@ -158,6 +165,41 @@ class RecommendationService
         }
 
         return null;
+    }
+
+    /**
+     * Self-hosted has no invite program, so the admin running the installation is asked
+     * to share the project instead. Owners of further teams are often the admin's clients.
+     *
+     * @return array{type: string, githubUrl: string, shareUrl: string}|null
+     */
+    private function selfHostedShareHint(User $user): ?array
+    {
+        $team = $user->currentTeam;
+
+        if (! $user->isAdmin()
+            || ! $team instanceof Team
+            || ! $team->personal_team
+            || ! $user->ownsTeam($team)
+            || ($user->settings[RecommendationHintType::SHARE->hiddenSetting()] ?? false)
+            || $team->created_at > now()->subDays(self::INVITE_HINT_AFTER_DAYS)
+            || ! $team->hasReceivedData()) {
+            return null;
+        }
+
+        return [
+            'type' => RecommendationHintType::SHARE->value,
+            'githubUrl' => self::GITHUB_URL,
+            'shareUrl' => self::shareOnXUrl(),
+        ];
+    }
+
+    public static function shareOnXUrl(): string
+    {
+        return 'https://x.com/intent/post?'.Arr::query([
+            'text' => 'I self-host @SimpleStats_io to see where my users come from and what they end up paying. Server-side, open source, made for Laravel.',
+            'url' => 'https://simplestats.io',
+        ]);
     }
 
     /**

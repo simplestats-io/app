@@ -13,6 +13,7 @@ use App\Notifications\Lifecycle\InactiveHelpNotification;
 use App\Notifications\Lifecycle\InstallationReminderNotification;
 use App\Notifications\Lifecycle\LifecycleNotification;
 use App\Notifications\Lifecycle\NoDataFeedbackNotification;
+use App\Notifications\Lifecycle\SelfHostedShareNotification;
 use App\Notifications\Lifecycle\SetupReminderNotification;
 use App\Notifications\Lifecycle\UpgradeOfferNotification;
 use App\Notifications\Lifecycle\WinBackNotification;
@@ -45,15 +46,20 @@ class LifecycleMailService
         WinBackNotification::class,
         UpgradeOfferNotification::class,
         HappyPathFeedbackNotification::class,
+        SelfHostedShareNotification::class,
     ];
 
     /**
      * @return LazyCollection<int, array{mail: class-string<LifecycleNotification>, team: Team, owner: User}>
      */
-    public function due(): LazyCollection
+    public function due(bool $selfHosted = false): LazyCollection
     {
-        return LazyCollection::make(function () {
+        return LazyCollection::make(function () use ($selfHosted) {
             foreach (self::MAILS as $mail) {
+                if ($mail::forSelfHosted() !== $selfHosted) {
+                    continue;
+                }
+
                 foreach ($this->dueTeams($mail) as $team) {
                     if ($team->owner instanceof User && (new $mail($team->owner, $team))->shouldSend()) {
                         yield ['mail' => $mail, 'team' => $team, 'owner' => $team->owner];
@@ -66,11 +72,11 @@ class LifecycleMailService
     /**
      * @return int number of queued mails
      */
-    public function send(): int
+    public function send(bool $selfHosted = false): int
     {
         $queued = 0;
 
-        foreach ($this->due() as ['mail' => $mail, 'team' => $team]) {
+        foreach ($this->due($selfHosted) as ['mail' => $mail, 'team' => $team]) {
             // Claiming the row first means a second run can never send the same mail twice.
             // The claim stays when the job fails for good: a lost mail is better than one resent every day.
             $record = $team->lifecycleMails()->createOrFirst(['mail' => $mail::key()], ['sent_at' => now()]);

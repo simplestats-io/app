@@ -105,7 +105,8 @@ return [
     ],
 
     // Personal lifecycle mails (feedback questions) are signed by and reply to the
-    // founder. Not env based: they only go out on the SaaS.
+    // founder. Not env based: self-hosted installations send them too (the one-time
+    // share mail to the admin), and replies must reach the founder, not the operator.
     'founder' => [
         'address' => 'zacharias@laracraft.tech',
         'name' => 'Zacharias',

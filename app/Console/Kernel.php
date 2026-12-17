@@ -59,13 +59,15 @@ class Kernel extends ConsoleKernel
             $schedule->command('model:prune', ['--model' => [HealthCheckResultHistoryItem::class, DeletedModel::class]])->daily()->at('04:15');
             $schedule->command('app:sync-gsc-data')->daily()->at('04:30');
 
+            // Self-hosted sends only the lifecycle mails meant for it, see LifecycleNotification::forSelfHosted().
+            $schedule->command('app:send-lifecycle-mails', config('app.app_type') === 'saas' ? [] : ['--self-hosted'])->dailyAt('09:00')->withoutOverlapping();
+
             // Self-hosted runs without plans, and its operators decide on their own when an account goes away.
             if (config('app.app_type') === 'saas') {
                 $schedule->command('app:check-subscription-plan-alarm')->daily()->at('3:30');
                 $schedule->command('app:check-past-due-subscriptions')->daily()->at('09:00');
                 $schedule->command('app:check-inactive-users')->daily()->at('03:45');
                 $schedule->command('app:purge-pending-deleted-users')->daily()->at('03:50');
-                $schedule->command('app:send-lifecycle-mails')->dailyAt('09:00')->withoutOverlapping();
                 $schedule->command('app:send-scheduled-announcements')->everyMinute()->withoutOverlapping();
 
                 // Blog posts dated in the future go live at midnight without a deploy:

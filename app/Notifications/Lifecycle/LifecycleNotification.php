@@ -47,6 +47,15 @@ abstract class LifecycleNotification extends Notification
     }
 
     /**
+     * Most mails pitch plans, discounts or the founder's help, which only make sense
+     * on the SaaS. A self-hosted installation sends only the mails that opt in here.
+     */
+    public static function forSelfHosted(): bool
+    {
+        return false;
+    }
+
+    /**
      * A last check on the single team, for conditions too costly or awkward for the audience query.
      */
     public function shouldSend(): bool
@@ -93,7 +102,9 @@ abstract class LifecycleNotification extends Notification
 
         return $mail
             ->markdown('notifications::email', [
-                'footnote' => new HtmlString('You get these occasional mails because you signed up for '.e($appName).'. <a href="'.e($optOutUrl).'" style="color: #9ca3af;">Unsubscribe</a>'),
+                'footnote' => new HtmlString((static::forSelfHosted()
+                    ? 'You get this mail because you run '.e($appName).'.'
+                    : 'You get these occasional mails because you signed up for '.e($appName).'.').' <a href="'.e($optOutUrl).'" style="color: #9ca3af;">Unsubscribe</a>'),
             ])
             ->withSymfonyMessage(function (Email $message) use ($optOutUrl): void {
                 $message->getHeaders()->addTextHeader('List-Unsubscribe', "<{$optOutUrl}>");
