@@ -119,24 +119,23 @@ foreach ($statsGroups as $key => $statsGroup) {
 @endphp
 
 @component('mail::message')
-![Chart]({{ asset('images/undraw/undraw_data_0ml2.png') }})<br>
-<br>
-# {{ $frequency->title() }} Report
+@include('emails.partials.project-header', [
+    'image' => 'undraw_data_0ml2.png',
+    'title' => $frequency->title().' report',
+    'subtitle' => $timeRange,
+])
 
-## {{ $timeRange }}
-<br>
-📬 Here is your {{ $frequency->value }} report for<br>
-@include('emails.partials.project-identity')
 @component('mail::table')
 {!! $statsTable !!}
 @endcomponent
-<br>
+
 @foreach($statsGroupsTables as $key => $table)
-📊 Breakdown by <strong>{{ $statsGroups[$key]['title'] }}</strong>:
+### {{ $statsGroups[$key]['title'] }}
+
 @component('mail::table')
 {!! $table !!}
 @endcomponent
-<br>
+
 @endforeach
 
 ---

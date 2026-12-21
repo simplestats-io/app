@@ -88,7 +88,7 @@ it('sends the regular alert for later registrations', function (): void {
     $mail = registrationAlert($statsUser, false)->toMail($this->owner);
 
     expect($mail->subject)->toBe('🎉 New registration on Acme')
-        ->and((string) $mail->render())->toContain('>'.$this->project->domain.'</a>');
+        ->and((string) $mail->render())->toContain('>'.$this->project->domain.'</a>')->toContain('>New registration</h1>');
 });
 
 it('does not celebrate projects with imported users', function (): void {
@@ -121,7 +121,7 @@ it('names no origin and no payments for a registration-only project without trac
     $statsUser = createAlertRegistration($this->team, $this->project);
 
     expect((string) registrationAlert($statsUser)->toMail($this->owner)->render())
-        ->toContain('just got its first tracked registration.')
+        ->toContain('just got your first tracked registration.')
         ->not->toContain('from someone')
         ->not->toContain('paying customers');
 });

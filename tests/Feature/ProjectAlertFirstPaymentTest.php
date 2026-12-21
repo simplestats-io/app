@@ -95,8 +95,8 @@ it('sends the regular alert for later payments', function (): void {
     assertAlertSent($this->owner, false);
     $mail = paymentAlert($statsPayment, false)->toMail($this->owner);
 
-    expect($mail->subject)->toBe('💵 New payment received on Acme')
-        ->and((string) $mail->render())->toContain('>'.$this->project->domain.'</a>');
+    expect($mail->subject)->toBe('💵 New payment on Acme: €49.00')
+        ->and((string) $mail->render())->toContain('>'.$this->project->domain.'</a>')->toContain('New payment: €49.00');
 });
 
 it('does not celebrate again after the first payment was refunded and deleted', function (): void {
@@ -141,7 +141,7 @@ it('names no origin when the payment has no customer', function (): void {
     $statsPayment = createAlertPayment($this->team, $this->project, customer: null);
 
     expect((string) paymentAlert($statsPayment)->toMail($this->owner)->render())
-        ->toContain('just received its first tracked payment.')
+        ->toContain('just received your first tracked payment.')
         ->not->toContain('from a customer');
 });
 
@@ -151,6 +151,14 @@ it('escapes markdown in visitor supplied values', function (): void {
     expect((string) paymentAlert($statsPayment)->toMail($this->owner)->render())
         ->not->toContain('href="https://evil.example"')
         ->not->toContain('&amp;lt;promo');
+});
+
+it('keeps visitor supplied details plain text even across blank lines', function (): void {
+    $statsPayment = createAlertPayment($this->team, $this->project, ['track_campaign' => "a\n\n[Sign in](https://evil.example) <b>promo"]);
+
+    expect((string) paymentAlert($statsPayment, false)->toMail($this->owner)->render())
+        ->toContain('[Sign in](https://evil.example) &lt;b&gt;promo')
+        ->not->toContain('href="https://evil.example"');
 });
 
 it('alerts the owner of a new payment-tracking project without any manual setup', function (): void {

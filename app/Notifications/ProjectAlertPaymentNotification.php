@@ -12,6 +12,7 @@ use App\Services\StatsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Number;
 
 class ProjectAlertPaymentNotification extends Notification
 {
@@ -46,9 +47,12 @@ class ProjectAlertPaymentNotification extends Notification
         $project = $this->notification->notifiable;
         $projectName = $project->name;
 
+        $amount = Number::currency($this->statsPayment->gross / 100, in: $this->statsPayment->currency, precision: 2);
+
         $subject = $this->isFirstPayment
             ? '🎉 Your first payment came in on '.$projectName
-            : '💵 New payment received on '.$projectName;
+            : '💵 New payment on '.$projectName.': '.$amount;
+
         if ($this->statsPayment->statsVisitor) {
             $this->statsPayment->statsVisitor->load(StatsVisitor::statsRelations());
         } elseif ($this->statsPayment->statsUser) {
@@ -64,6 +68,7 @@ class ProjectAlertPaymentNotification extends Notification
                 'projectDomain' => $project->domain,
                 'statsPerson' => $statsPerson,
                 'statsTypes' => StatsService::getStatsTypesFlatMap(),
+                'amount' => $amount,
                 'statsPayment' => $this->statsPayment,
                 'isFirstPayment' => $this->isFirstPayment,
                 'originSentence' => $this->isFirstPayment ? $this->originSentence($statsPerson, 'a customer') : '',
