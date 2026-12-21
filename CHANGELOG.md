@@ -2,6 +2,19 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.31.0 - 2026-12-21
+
+### Upgrade notes
+
+- This release contains a database migration that removes AI assistant conversations of users who were permanently deleted in the past. The Docker image runs it on start, other setups run `php artisan migrate --force` as usual.
+
+### Fixed
+
+- Permanently deleting a user now also deletes their AI assistant conversations. Users who are only marked for deletion keep them until the deletion becomes final.
+- The recovery dump of a deleted user now includes their AI assistant conversations.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.30.0...v7.31.0
+
 ## v7.30.0 - 2026-12-21
 
 ### Security
