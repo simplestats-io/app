@@ -2,6 +2,25 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.30.0 - 2026-12-21
+
+### Security
+
+- Updated Laravel, Symfony, Guzzle, phpseclib and other dependencies to versions without known security advisories. Updating is recommended for all self-hosted installations.
+- Password confirmation is now limited to 6 attempts per minute.
+
+### Upgrade notes
+
+- This release contains a database migration for the AI assistant's conversations. Existing conversations are kept. The Docker image runs it on start, other setups run `php artisan migrate --force` as usual.
+- If your team uses its own AI key without choosing a model, "Provider default" now points to newer models for most providers (for example Claude Sonnet 5 for Anthropic). Pick a model in the team's AI settings to pin it. Gemini is unchanged.
+
+### Fixed
+
+- The password confirmation dialog now shows a message when there were too many attempts.
+- The AI assistant keeps answering when the model tries to use an action that is not available to the user.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.29.1...v7.30.0
+
 ## v7.29.1 - 2026-12-21
 
 ### Changed
