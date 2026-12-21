@@ -112,6 +112,33 @@ it('dumps the full user graph as ordered INSERT statements', function (): void {
     expect($sql)->toContain('BEGIN;')->toContain('COMMIT;');
 });
 
+it('includes only the conversations of the dumped user', function (): void {
+    ['user' => $user] = seedRecoverableUser();
+
+    foreach ([[$user, 'own'], [User::factory()->create(), 'foreign']] as [$participant, $text]) {
+        $conversation = $participant->conversations()->create(['id' => (string) Str::uuid7(), 'title' => "{$text} title"]);
+        $conversation->messages()->create([
+            'id' => (string) Str::uuid7(),
+            'participant_type' => $participant->getMorphClass(),
+            'participant_id' => $participant->id,
+            'agent' => 'agent',
+            'role' => 'user',
+            'content' => "{$text} question",
+            'attachments' => [],
+            'tool_calls' => [],
+            'tool_results' => [],
+            'usage' => [],
+            'meta' => [],
+        ]);
+    }
+
+    expect(runDump('recover@example.com'))
+        ->toContain('own title')
+        ->toContain('own question')
+        ->not->toContain('foreign title')
+        ->not->toContain('foreign question');
+});
+
 it('orders parents before their children', function (): void {
     seedRecoverableUser();
 

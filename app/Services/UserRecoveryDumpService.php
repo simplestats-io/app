@@ -79,7 +79,7 @@ class UserRecoveryDumpService
      *
      * @param  array<int, int>  $teamIds
      * @param  array<int, int>  $projectIds
-     * @return array<int, array{table: string, rows: Collection<int, object>, overrides: array<string, string>}>
+     * @return array<int, array{table: string, rows: Collection<int, covariant object>, overrides: array<string, string>}>
      */
     private function collectSections(object $user, array $teamIds, array $projectIds, bool $withBilling): array
     {
@@ -132,6 +132,12 @@ class UserRecoveryDumpService
         $sections[] = $this->section('connected_accounts', $byUser('connected_accounts'));
 
         $userMorph = (new User)->getMorphClass();
+        $byParticipant = fn (string $table) => DB::table($table)
+            ->where('participant_type', $userMorph)->where('participant_id', $user->id)->get();
+
+        $sections[] = $this->section('agent_conversations', $byParticipant('agent_conversations'));
+        $sections[] = $this->section('agent_conversation_messages', $byParticipant('agent_conversation_messages'));
+
         $projectMorph = (new Project)->getMorphClass();
         $sections[] = $this->section('personal_access_tokens', DB::table('personal_access_tokens')
             ->where(function (Builder $query) use ($userMorph, $user, $projectMorph, $projectIds): void {
@@ -158,9 +164,9 @@ class UserRecoveryDumpService
     }
 
     /**
-     * @param  Collection<int, object>  $rows
+     * @param  Collection<int, covariant object>  $rows
      * @param  array<string, string>  $overrides
-     * @return array{table: string, rows: Collection<int, object>, overrides: array<string, string>}
+     * @return array{table: string, rows: Collection<int, covariant object>, overrides: array<string, string>}
      */
     private function section(string $table, Collection $rows, array $overrides = []): array
     {
@@ -168,7 +174,7 @@ class UserRecoveryDumpService
     }
 
     /**
-     * @param  array<int, array{table: string, rows: Collection<int, object>, overrides: array<string, string>}>  $sections
+     * @param  array<int, array{table: string, rows: Collection<int, covariant object>, overrides: array<string, string>}>  $sections
      * @return array{sql: string, user_id: int, email: string, summary: array<string, int>}
      */
     private function render(object $user, array $sections, bool $onConflictDoNothing): array
@@ -220,7 +226,7 @@ class UserRecoveryDumpService
     }
 
     /**
-     * @param  Collection<int, object>  $rows
+     * @param  Collection<int, covariant object>  $rows
      * @param  array<string, string>  $overrides
      */
     private function buildTableInserts(string $table, Collection $rows, array $overrides, bool $onConflictDoNothing): string

@@ -2767,12 +2767,6 @@ parameters:
 			path: app/Services/SubscriptionService.php
 
 		-
-			message: '#^Parameter \#2 \$rows of method App\\Services\\UserRecoveryDumpService\:\:section\(\) expects Illuminate\\Support\\Collection\<int, object\>, Illuminate\\Support\\Collection\<int, stdClass\> given\.$#'
-			identifier: argument.type
-			count: 25
-			path: app/Services/UserRecoveryDumpService.php
-
-		-
 			message: '#^Method App\\Validators\\BaseStatsValidator\:\:prepareForValidation\(\) has parameter \$input with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1

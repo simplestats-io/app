@@ -5,6 +5,7 @@ namespace App\Actions\Jetstream;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Jetstream\Contracts\DeletesTeams;
 use Laravel\Jetstream\Contracts\DeletesUsers;
 
@@ -35,6 +36,7 @@ class DeleteUser implements DeletesUsers
             $user->deleteProfilePhoto();
             $user->connectedAccounts->each->delete();
             $user->tokens->each->delete();
+            $this->deleteConversations($user);
 
             if (config('app.app_type') === 'saas' && ($user->subscription()?->recurring() || $user->subscription()?->pastDue())) {
                 $user->subscription()->cancelNow();
@@ -57,5 +59,20 @@ class DeleteUser implements DeletesUsers
         $user->ownedTeams->each(function (Team $team): void {
             $this->deletesTeams->delete($team);
         });
+    }
+
+    /**
+     * The participant relation is polymorphic, so no foreign key cascades here.
+     * Messages go by participant, not by conversation, to also catch strays
+     * whose conversation no longer exists.
+     */
+    protected function deleteConversations(User $user): void
+    {
+        ConversationMessage::query()
+            ->where('participant_type', $user->getMorphClass())
+            ->where('participant_id', $user->getKey())
+            ->delete();
+
+        $user->conversations()->delete();
     }
 }
