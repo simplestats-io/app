@@ -2,6 +2,16 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.29.1 - 2026-12-21
+
+### Changed
+
+- Redesigned the payment alert, registration alert and report emails. The project (icon, name and domain) now appears once at the top, the heading names only the event, and the details are easier to scan.
+- Payment alerts show the amount in the heading, and regular payment alerts also show it in the subject, so you see it in your inbox right away.
+- The illustrations are smaller, so the numbers are visible sooner.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.29.0...v7.29.1
+
 ## v7.29.0 - 2026-12-17
 
 ### Added
