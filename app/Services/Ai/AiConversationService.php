@@ -23,7 +23,7 @@ class AiConversationService
             return $conversationId;
         }
 
-        return $this->store->storeConversation($user->id, Str::limit($message, 50, preserveWords: true));
+        return $this->store->storeConversation($user->getMorphClass(), $user->id, Str::limit($message, 50, preserveWords: true));
     }
 
     /**

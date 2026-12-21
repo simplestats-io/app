@@ -23,7 +23,7 @@ class AiConversationController extends Controller
 
     public function show(Request $request, Conversation $conversation, AiConversationService $conversationService, AiPendingActionService $pendingActions): JsonResponse
     {
-        Gate::allowIf($conversation->user_id === $request->user()->id);
+        Gate::allowIf($request->user()->conversations()->whereKey($conversation)->exists());
 
         return response()->json([
             ...$conversationService->toPayload($conversation),

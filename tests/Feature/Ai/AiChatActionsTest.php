@@ -24,7 +24,7 @@ beforeEach(function (): void {
     $this->project = Project::factory()->create(['team_id' => $this->team->id, 'name' => 'Shop']);
     $this->otherProject = Project::factory()->create(['team_id' => $this->team->id, 'name' => 'Blog']);
 
-    $this->conversationId = resolve(ConversationStore::class)->storeConversation($this->owner->id, 'Chat');
+    $this->conversationId = resolve(ConversationStore::class)->storeConversation($this->owner->getMorphClass(), $this->owner->id, 'Chat');
 });
 
 function chatMember(Team $team, string $role, ?array $projectIds = null): User
@@ -138,7 +138,7 @@ it('refuses confirmations by other users, other teams and other conversations', 
 
     $stranger = User::factory()->withPersonalTeam()->create();
     $teamAdmin = chatMember($this->team, 'admin');
-    $otherConversationId = resolve(ConversationStore::class)->storeConversation($this->owner->id, 'Other chat');
+    $otherConversationId = resolve(ConversationStore::class)->storeConversation($this->owner->getMorphClass(), $this->owner->id, 'Other chat');
 
     confirmInChat($stranger, $action['id'], $this->conversationId)->assertNotFound();
     confirmInChat($teamAdmin, $action['id'], $this->conversationId)->assertNotFound();
@@ -164,7 +164,7 @@ it('offers viewers no writing tools and re-checks the role at execution time', f
         ->not->toHaveKey('create-project');
 
     $editor = chatMember($this->team, 'editor');
-    $conversationId = resolve(ConversationStore::class)->storeConversation($editor->id, 'Chat');
+    $conversationId = resolve(ConversationStore::class)->storeConversation($editor->getMorphClass(), $editor->id, 'Chat');
     ['action' => $action] = proposeInChat($editor, $conversationId, 'create-campaign', ['name' => 'Spring Sale', 'project_id' => $this->project->id]);
 
     $this->team->users()->updateExistingPivot($editor, ['role' => 'viewer']);
@@ -179,7 +179,7 @@ it('offers viewers no writing tools and re-checks the role at execution time', f
 
 it('does not let a limited member touch a project outside their selection', function (): void {
     $member = chatMember($this->team, 'editor', [$this->project->id]);
-    $conversationId = resolve(ConversationStore::class)->storeConversation($member->id, 'Chat');
+    $conversationId = resolve(ConversationStore::class)->storeConversation($member->getMorphClass(), $member->id, 'Chat');
 
     ['result' => $result, 'action' => $action] = proposeInChat($member, $conversationId, 'update-project', [
         'project_id' => $this->otherProject->id,

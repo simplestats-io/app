@@ -20,7 +20,7 @@
         "lab404/laravel-impersonate": "^1.7",
         "laracraft-tech/laravel-useful-additions": "^4.1",
         "laravel-lang/common": "^6.8",
-        "laravel/ai": "^0.8.1",
+        "laravel/ai": "^0.11.3",
         "laravel/framework": "^12.0",
         "laravel/horizon": "^5.33",
         "laravel/jetstream": "^5.0",

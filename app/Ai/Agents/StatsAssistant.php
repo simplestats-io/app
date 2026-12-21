@@ -19,6 +19,7 @@ use App\Mcp\Tools\SearchDocs;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Ai\AiPendingActionService;
+use Laravel\Ai\Attributes\RepairToolCalls;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
@@ -29,6 +30,9 @@ use Laravel\Ai\Promptable;
 use Laravel\Mcp\Server\Tool as McpTool;
 use Stringable;
 
+// The prompt describes writing tools that viewers do not get. Without the repair, a
+// model calling one of them anyway would abort the whole answer.
+#[RepairToolCalls]
 class StatsAssistant implements Agent, Conversational, HasMiddleware, HasTools
 {
     use Promptable, RemembersConversations;

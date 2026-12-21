@@ -9,7 +9,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Ai\Contracts\ConversationStore;
+use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\RateLimitedException;
+use Laravel\Ai\Exceptions\StreamErrorException;
+use Laravel\Ai\Responses\Data\ToolCall;
+use Laravel\Ai\Streaming\Events\Error;
 
 beforeEach(function (): void {
     $this->seed(TestUserSeeder::class);
@@ -59,7 +63,7 @@ it('starts a fresh conversation for a foreign conversation id', function (): voi
     StatsAssistant::fake(['Answer.']);
 
     $otherUser = User::factory()->withPersonalTeam()->create();
-    $foreignConversationId = resolve(ConversationStore::class)->storeConversation($otherUser->id, 'Foreign');
+    $foreignConversationId = resolve(ConversationStore::class)->storeConversation($otherUser->getMorphClass(), $otherUser->id, 'Foreign');
 
     $response = $this->actingAs($this->user)->post(route('ai.chat.store'), [
         'message' => 'Hello',
@@ -105,10 +109,10 @@ it('validates the message', function (): void {
 
 it('lists only the user\'s own conversations', function (): void {
     $store = resolve(ConversationStore::class);
-    $ownId = $store->storeConversation($this->user->id, 'My conversation');
+    $ownId = $store->storeConversation($this->user->getMorphClass(), $this->user->id, 'My conversation');
 
     $otherUser = User::factory()->withPersonalTeam()->create();
-    $foreignId = $store->storeConversation($otherUser->id, 'Foreign conversation');
+    $foreignId = $store->storeConversation($otherUser->getMorphClass(), $otherUser->id, 'Foreign conversation');
 
     $this->actingAs($this->user)->getJson(route('ai.conversations.index'))
         ->assertSuccessful()
@@ -214,7 +218,7 @@ it('shows a conversation with its messages', function (): void {
 
 it('denies access to another user\'s conversation', function (): void {
     $otherUser = User::factory()->withPersonalTeam()->create();
-    $foreignConversationId = resolve(ConversationStore::class)->storeConversation($otherUser->id, 'Foreign');
+    $foreignConversationId = resolve(ConversationStore::class)->storeConversation($otherUser->getMorphClass(), $otherUser->id, 'Foreign');
 
     $this->actingAs($this->user)->getJson(route('ai.conversations.show', $foreignConversationId))
         ->assertForbidden();
@@ -241,6 +245,60 @@ it('translates provider rate limits into a friendly stream error event', functio
         ->toContain('rate limit is reached. Please wait a minute')
         ->toContain('data: [DONE]')
         ->and($response->headers->get('X-Conversation-Id'))->toBe('conv-id');
+});
+
+it('translates a failed provider connection into a friendly stream error event', function (): void {
+    $events = function () {
+        yield from [];
+
+        throw ProviderConnectionException::forProvider('gemini');
+    };
+
+    $response = resolve(AiChatStreamer::class)->response($events(), 'conv-id');
+
+    // Laravel's generator stream wrapper calls ob_flush(), which pushes the
+    // echoed content one buffer level up: capture with two nested buffers.
+    ob_start();
+    ob_start();
+    $response->sendContent();
+    $output = ob_get_clean().ob_get_clean();
+
+    expect($output)
+        ->toContain('The AI provider could not be reached.')
+        ->toContain('data: [DONE]');
+});
+
+it('streams a provider error only once', function (): void {
+    $error = new Error('event-id', 'overloaded', 'Provider message', true, 0);
+    $events = function () use ($error) {
+        yield $error;
+
+        throw new StreamErrorException($error);
+    };
+
+    $response = resolve(AiChatStreamer::class)->response($events(), 'conv-id');
+
+    ob_start();
+    ob_start();
+    $response->sendContent();
+    $output = ob_get_clean().ob_get_clean();
+
+    expect($output)
+        ->toContain('Provider message')
+        ->not->toContain('Something went wrong')
+        ->toContain('data: [DONE]');
+});
+
+it('keeps answering when the model calls a tool it does not have', function (): void {
+    StatsAssistant::fake([new ToolCall('call-1', 'missing-tool', []), 'Still here.']);
+
+    $content = $this->actingAs($this->user)
+        ->post(route('ai.chat.store'), ['message' => 'Create a campaign'])
+        ->assertSuccessful()
+        ->streamedContent();
+
+    expect($content)->not->toContain('Something went wrong')
+        ->and(DB::table('agent_conversation_messages')->where('role', 'assistant')->value('content'))->toContain('Still here.');
 });
 
 it('translates unexpected stream failures into a generic error event', function (): void {

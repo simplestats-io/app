@@ -129,9 +129,9 @@ abstract class UserBase extends Authenticatable implements MustVerifyEmail, OAut
         ];
     }
 
-    // Hex instead of the package's raw binary HMAC: iOS Safari mangles binary
-    // user handles as UTF-8 and every later login fails (laravel/passkeys-server#41).
-    // Never change this value, it is stored with every registered passkey.
+    // Pinned here although the package builds the same hex HMAC by now: the value is
+    // stored with every registered passkey, so a package change must never reach it.
+    // Hex because iOS Safari mangles binary handles (laravel/passkeys-server#41).
     public function getPasskeyUserHandle(): string
     {
         return hash_hmac('sha256', $this->getTable().'|'.$this->getKey(), config('passkeys.user_handle_secret'));

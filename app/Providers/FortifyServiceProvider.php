@@ -97,6 +97,10 @@ class FortifyServiceProvider extends ServiceProvider
 
         RateLimiter::for('passkeys', fn (Request $request) => Limit::perMinute(10)->by($request->user() ? 'user:'.$request->user()->id : 'ip:'.$request->ip()));
 
+        // Fortify's default is an unnamed throttle, whose per-user counter is shared
+        // with every other unnamed throttle (e.g. the AI chat routes).
+        RateLimiter::for('confirm-password', fn (Request $request) => Limit::perMinute(6)->by($request->user()?->id ?: $request->ip()));
+
         Fortify::registerView(function (Request $request) {
             if ($request->has('invitation_mail')) {
                 session()->put('invitation', [

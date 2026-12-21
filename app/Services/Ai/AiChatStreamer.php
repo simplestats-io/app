@@ -2,10 +2,11 @@
 
 namespace App\Services\Ai;
 
-use Illuminate\Http\Client\ConnectionException;
 use Laravel\Ai\Exceptions\InsufficientCreditsException;
+use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Exceptions\RateLimitedException;
+use Laravel\Ai\Exceptions\StreamErrorException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -39,8 +40,13 @@ class AiChatStreamer
                 yield $this->errorEvent($usesTeamKey
                     ? 'Your team\'s AI provider account is out of credits. Check the AI settings on your team page.'
                     : 'The AI provider account is out of credits. Please contact support.');
-            } catch (ConnectionException) {
+            } catch (ProviderConnectionException) {
                 yield $this->errorEvent('The AI provider could not be reached. Please try again in a moment.');
+            } catch (StreamErrorException $e) {
+                // The provider's own error event was already streamed before the throw.
+                if ($e->error === null) {
+                    yield $this->errorEvent('Something went wrong. Please try again.'.$teamKeyHint);
+                }
             } catch (Throwable $e) {
                 report($e);
 

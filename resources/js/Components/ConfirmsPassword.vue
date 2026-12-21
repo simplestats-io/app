@@ -59,7 +59,7 @@ const confirmPassword = () => {
 
     }).catch(error => {
         form.processing = false;
-        form.error = error.response.data.errors.password[0];
+        form.error = error.response?.data?.errors?.password?.[0] ?? error.response?.data?.message ?? 'Something went wrong. Please try again.';
         passwordInput.value.focus();
     });
 };

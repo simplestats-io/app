@@ -19,7 +19,7 @@ paths:
 
 Passkeys use Fortify's built-in feature (`Features::passkeys()`), backed by `laravel/passkeys` (a Fortify dependency, 0.x) and the `@laravel/passkeys` npm client. Chosen over `spatie/laravel-passkeys` because it ships the Fortify routes, throttling and password confirmation via passkey. Three app-side deviations from the package defaults, keep them:
 
-- **Hex user handle:** `UserBase::getPasskeyUserHandle()` returns a hex HMAC instead of the package's raw binary one, because iOS Safari corrupts binary handles (laravel/passkeys-server#41). The handle is stored with every passkey: **never change it**, or all registered passkeys stop working.
+- **Hex user handle:** `UserBase::getPasskeyUserHandle()` returns a hex HMAC, because iOS Safari corrupts binary handles (laravel/passkeys-server#41). The package returns the same value since 0.3, the override stays to pin it against package changes. The handle is stored with every passkey: **never change it**, or all registered passkeys stop working.
 - **404 binding:** the vendor `destroy` controller type-hints the package model (numeric id, 403 for foreign rows), so `RouteServiceProvider` binds `{passkey}` explicitly by uuid, scoped to the authenticated user. `App\Models\Passkey` adds `HasPublicUuid` and hides `id`/`credential`.
 - **Soft-deleted users:** passkey logins bypass `Fortify::authenticateUsing()`, so `Passkeys::authorizeLoginUsing()` in `FortifyServiceProvider` repeats the soft-delete block (a verified passkey proves ownership, so the deactivation notice is shown). `Passkey::user()` is `withTrashed()` for that reason.
 

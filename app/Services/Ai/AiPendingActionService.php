@@ -22,7 +22,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Laravel\Ai\Models\Conversation;
 use Laravel\Mcp\Response as McpResponse;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Tool as McpTool;
@@ -329,11 +328,12 @@ class AiPendingActionService
      */
     private function appendOutcome(string $conversationId, User $user, string $content): void
     {
-        $conversation = Conversation::query()->whereKey($conversationId)->where('user_id', $user->id)->first();
+        $conversation = $user->conversations()->whereKey($conversationId)->first();
 
         $conversation?->messages()->create([
             'id' => (string) Str::uuid7(),
-            'user_id' => $user->id,
+            'participant_type' => $user->getMorphClass(),
+            'participant_id' => $user->id,
             'agent' => StatsAssistant::class,
             'role' => 'assistant',
             'content' => $content,
