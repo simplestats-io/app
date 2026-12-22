@@ -2,6 +2,23 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.31.2 - 2026-12-22
+
+### Changed
+
+- IP geolocation no longer falls back to other external services. If ip-api.com does not answer, only the local MaxMind database is used. Without it, the visitor is still tracked, just without a location.
+
+### Fixed
+
+- A failed location lookup is now retried by the next job instead of being remembered by the queue worker.
+
+### Upgrade notes
+
+- No action required. To keep locations while ip-api.com is rate limited, install the free MaxMind database (`MAXMIND_LICENSE_KEY`, then `php artisan location:update`) or set `IP_API_TOKEN` for ip-api Pro.
+- `IPINFO_TOKEN` and `IP2LOCATIONIO_TOKEN` are no longer used and can be removed.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.31.1...v7.31.2
+
 ## v7.31.1 - 2026-12-22
 
 ### Changed
