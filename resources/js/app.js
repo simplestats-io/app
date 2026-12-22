@@ -7,6 +7,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from 'ziggy-js';
 import { i18nVue, I18n } from 'laravel-vue-i18n';
 import { initTawk } from './tawk';
+import { withoutPersonalData } from './Helpers/SentryHelpers';
 let appName = import.meta.env.VITE_APP_NAME;
 
 function whenIdle(callback) {
@@ -144,6 +145,9 @@ createInertiaApp({
                         app,
                         dsn: import.meta.env.VITE_SENTRY_DSN_PUBLIC,
                         environment: import.meta.env.VITE_APP_ENV,
+                        // The props of the failing component can hold emails and tokens.
+                        attachProps: false,
+                        beforeSend: withoutPersonalData,
                         // Drop noise from the third-party Tawk.to chat widget. These errors
                         // originate in its bundled scripts (twk-chunk-*), not in our code, and
                         // can never be fixed on our side, so they should not consume quota.

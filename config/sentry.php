@@ -66,14 +66,14 @@ return [
 
     // Breadcrumb specific configuration
     'breadcrumbs' => [
-        // Capture Laravel logs as breadcrumbs
-        'logs' => env('SENTRY_BREADCRUMBS_LOGS_ENABLED', true),
+        // Deliberately not configurable: Laravel logs query exceptions with their bound values
+        'logs' => false,
 
         // Deliberately not configurable: Fortify's login limiter keys contain the raw email and IP
         'cache' => false,
 
-        // Capture Livewire components like routes as breadcrumbs
-        'livewire' => env('SENTRY_BREADCRUMBS_LIVEWIRE_ENABLED', true),
+        // Deliberately not configurable: they contain the form state, including the admin login password
+        'livewire' => false,
 
         // Capture SQL queries as breadcrumbs
         'sql_queries' => env('SENTRY_BREADCRUMBS_SQL_QUERIES_ENABLED', true),

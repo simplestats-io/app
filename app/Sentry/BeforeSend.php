@@ -46,38 +46,56 @@ class BeforeSend
             return null;
         }
 
-        self::removeQueryBindings($event, $exception);
+        self::removeQueryValues($event, $exception);
         self::removeStackFrameArguments($event);
 
-        return self::withoutClientIpHeaders($event);
+        return self::withoutPersonalRequestData($event);
     }
 
     public static function handleTransaction(Event $event): Event
     {
-        return self::withoutClientIpHeaders($event);
+        return self::withoutPersonalRequestData($event);
     }
 
     /**
-     * Laravel writes the bound values into the message, regardless of the `sql_bindings` options.
+     * Laravel writes the bound values into the message, regardless of the `sql_bindings` options,
+     * and PostgreSQL quotes the offending value itself. Wrapping exceptions repeat both.
      */
-    private static function removeQueryBindings(Event $event, ?Throwable $exception): void
+    private static function removeQueryValues(Event $event, ?Throwable $exception): void
     {
+        $replacements = [];
+
         for (; $exception instanceof Throwable; $exception = $exception->getPrevious()) {
             if (! $exception instanceof QueryException) {
                 continue;
             }
 
-            foreach ($event->getExceptions() as $exceptionBag) {
-                if ($exceptionBag->getValue() === $exception->getMessage()) {
-                    $exceptionBag->setValue(sprintf(
-                        '%s (Connection: %s, SQL: %s)',
-                        $exception->getPrevious()?->getMessage(),
-                        $exception->getConnectionName(),
-                        $exception->getSql(),
-                    ));
-                }
-            }
+            $driverMessage = (string) $exception->getPrevious()?->getMessage();
+            $safeDriverMessage = self::withoutQuotedValues($driverMessage);
+
+            $replacements[$driverMessage] = $safeDriverMessage;
+            $replacements[$exception->getMessage()] = sprintf(
+                '%s (Connection: %s, SQL: %s)',
+                $safeDriverMessage,
+                $exception->getConnectionName(),
+                $exception->getSql(),
+            );
         }
+
+        unset($replacements['']);
+
+        foreach ($event->getExceptions() as $exceptionBag) {
+            $exceptionBag->setValue(strtr($exceptionBag->getValue(), $replacements));
+        }
+    }
+
+    /**
+     * Keeps the first line only (DETAIL and CONTEXT follow with row values) and drops the value
+     * it may end with. Quoted identifiers such as constraint and column names stay readable.
+     */
+    private static function withoutQuotedValues(string $driverMessage): string
+    {
+        return (string) preg_replace('/(: |\bvalue )".*$/', '$1"[Filtered]"', Str::before($driverMessage, "\n"));
     }
 
     /**
@@ -92,19 +110,47 @@ class BeforeSend
         }
     }
 
-    private static function withoutClientIpHeaders(Event $event): Event
+    private static function withoutPersonalRequestData(Event $event): Event
     {
         $request = $event->getRequest();
 
-        if (isset($request['headers'])) {
-            $request['headers'] = Arr::reject(
-                $request['headers'],
-                fn (mixed $values, int|string $name): bool => in_array(Str::lower((string) $name), self::CLIENT_IP_HEADERS, true),
-            );
+        unset($request['query_string']);
 
-            $event->setRequest($request);
+        if (isset($request['url'])) {
+            $request['url'] = self::withoutUrlSecrets($request['url']);
+        }
+
+        foreach ($request['headers'] ?? [] as $name => $values) {
+            $header = Str::lower((string) $name);
+
+            if (in_array($header, self::CLIENT_IP_HEADERS, true)) {
+                unset($request['headers'][$name]);
+            } elseif ($header === 'referer') {
+                $request['headers'][$name] = array_map(self::withoutUrlSecrets(...), Arr::wrap($values));
+            }
+        }
+
+        $event->setRequest($request);
+
+        $trace = $event->getContexts()['trace'] ?? [];
+
+        if (isset($trace['data']['url'])) {
+            $trace['data']['url'] = self::withoutUrlSecrets($trace['data']['url']);
+            $event->setContext('trace', $trace);
         }
 
         return $event;
+    }
+
+    /**
+     * Mirrored for browser events in resources/js/Helpers/SentryHelpers.js.
+     */
+    private static function withoutUrlSecrets(string $url): string
+    {
+        return (string) preg_replace(
+            '~/(reset-password|share|email/verify/[^/]+)/[^/]+~',
+            '/$1/[Filtered]',
+            (string) preg_replace('/[?#].*$/s', '', $url),
+        );
     }
 }

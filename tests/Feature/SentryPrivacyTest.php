@@ -2,6 +2,7 @@
 
 use GuzzleHttp\Psr7\ServerRequest;
 use Illuminate\Database\QueryException;
+use Illuminate\View\ViewException;
 use Sentry\ClientBuilder;
 use Sentry\Event;
 use Sentry\ExceptionDataBag;
@@ -77,6 +78,59 @@ test('sentry receives neither the request body nor the client ip', function (Clo
     'transaction' => [fn (): Event => Event::createTransaction()],
 ]);
 
+test('sentry receives urls without query strings and tokens', function (string $path, string $expected, Closure $makeEvent): void {
+    app()->instance(LaravelRequestFetcher::CONTAINER_PSR7_INSTANCE_KEY, new ServerRequest('GET', 'https://app.test'.$path, [
+        'Referer' => 'https://app.test'.$path,
+    ]));
+
+    $event = $makeEvent();
+    $event->setContext('trace', ['data' => ['url' => $path]]);
+
+    SentrySdk::getCurrentHub()->captureEvent($event);
+
+    $event = $this->transport->events[0];
+
+    expect($event->getRequest())
+        ->toHaveKey('url', 'https://app.test'.$expected)
+        ->not->toHaveKey('query_string')
+        ->and($event->getRequest()['headers']['Referer'])->toBe(['https://app.test'.$expected])
+        ->and($event->getContexts()['trace']['data']['url'])->toBe($expected);
+})->with([
+    'password reset' => ['/reset-password/secret?email=jane%40example.com', '/reset-password/[Filtered]'],
+    'localized password reset' => ['/de/reset-password/secret?email=jane%40example.com', '/de/reset-password/[Filtered]'],
+    'shared dashboard' => ['/share/secret', '/share/[Filtered]'],
+    'email verification' => ['/email/verify/5/secret?signature=abc', '/email/verify/5/[Filtered]'],
+    'other page' => ['/projects?search=jane', '/projects'],
+])->with([
+    'error' => [fn (): Event => Event::createEvent()],
+    'transaction' => [fn (): Event => Event::createTransaction()],
+]);
+
+test('sentry receives database errors without the values postgres repeats', function (string $driverMessage, string $expected): void {
+    $queryException = new QueryException('pgsql', 'select ?', ['jane@example.com'], new PDOException($driverMessage));
+
+    SentrySdk::getCurrentHub()->captureException(
+        new ViewException($queryException->getMessage().' (View: users.blade.php)', previous: $queryException),
+    );
+
+    $messages = collect($this->transport->events[0]->getExceptions())->map->getValue();
+
+    expect($messages->all())->toContain(
+        $expected,
+        $expected.' (Connection: pgsql, SQL: select ?)',
+        $expected.' (Connection: pgsql, SQL: select ?) (View: users.blade.php)',
+    )->and($messages->implode(' '))->not->toContain('jane@example.com');
+})->with([
+    'unique violation' => [
+        "ERROR:  duplicate key value violates unique constraint \"users_email_unique\"\nDETAIL:  Key (email)=(jane@example.com) already exists.",
+        'ERROR:  duplicate key value violates unique constraint "users_email_unique"',
+    ],
+    'invalid input' => [
+        "ERROR:  invalid input syntax for type integer: \"jane@example.com\"\nCONTEXT:  unnamed portal parameter $1 = 'jane@example.com'",
+        'ERROR:  invalid input syntax for type integer: "[Filtered]"',
+    ],
+]);
+
 test('sentry receives exceptions without query bindings and call arguments', function (): void {
     $previousSetting = ini_set('zend.exception_ignore_args', '0');
 
@@ -110,3 +164,8 @@ test('sentry does not capture outgoing http requests or cache keys', function (s
     expect(config("sentry.breadcrumbs.{$feature}"))->toBeFalse()
         ->and(config("sentry.tracing.{$feature}"))->toBeFalse();
 })->with(['http_client_requests', 'cache']);
+
+test('sentry does not capture log messages and livewire form state', function (): void {
+    expect(config('sentry.breadcrumbs.logs'))->toBeFalse()
+        ->and(config('sentry.breadcrumbs.livewire'))->toBeFalse();
+});
