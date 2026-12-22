@@ -2,6 +2,18 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.31.1 - 2026-12-22
+
+### Changed
+
+- Error monitoring (Sentry) now receives less data. Request bodies, outgoing HTTP calls, cache keys, query bindings, stack trace arguments and client IP headers are no longer sent. Errors are still reported.
+
+### Upgrade notes
+
+- No action required. If you use Sentry on your own installation, these variables no longer have any effect and can be removed: `SENTRY_BREADCRUMBS_CACHE_ENABLED`, `SENTRY_BREADCRUMBS_HTTP_CLIENT_REQUESTS_ENABLED`, `SENTRY_TRACE_CACHE_ENABLED`, `SENTRY_TRACE_HTTP_CLIENT_REQUESTS_ENABLED`.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.31.0...v7.31.1
+
 ## v7.31.0 - 2026-12-21
 
 ### Upgrade notes
