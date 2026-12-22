@@ -61,9 +61,10 @@ class AppServiceProvider extends ServiceProvider
             ShareInertiaData::class,
         );
 
-        // Singleton so the datacenter check and the geo mutator share one
-        // memoized lookup per IP within a worker process.
-        $this->app->singleton(LocationService::class);
+        // Shared so the datacenter check and the geo mutator use one memoized lookup
+        // per IP. Scoped, because the memo also holds failed lookups, which the next
+        // job has to retry.
+        $this->app->scoped(LocationService::class);
         $this->app->singleton(ReferrerSpamService::class);
 
         // Collects the chat's proposed actions of the running request for the SSE

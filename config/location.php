@@ -2,9 +2,6 @@
 
 use App\Location\IpApiDriver;
 use App\Location\Position;
-use Stevebauman\Location\Drivers\GeoPlugin;
-use Stevebauman\Location\Drivers\Ip2locationio;
-use Stevebauman\Location\Drivers\IpInfo;
 use Stevebauman\Location\Drivers\MaxMind;
 
 return [
@@ -30,12 +27,12 @@ return [
     |
     | These will be called upon in order (first to last).
     |
+    | Local drivers only: an external one receives visitor IPs and has to be
+    | listed as a sub-processor in the DPA first.
+    |
     */
 
     'fallbacks' => [
-        Ip2locationio::class,
-        IpInfo::class,
-        GeoPlugin::class,
         MaxMind::class,
     ],
 

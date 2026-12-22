@@ -2,6 +2,8 @@
 
 use App\Location\Position;
 use App\Services\LocationService;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Stevebauman\Location\Facades\Location;
 use Stevebauman\Location\LocationFake;
 use Stevebauman\Location\LocationManager;
@@ -46,6 +48,20 @@ test('failed location lookups are not cached', function (): void {
     expect((new LocationService)->get('203.0.113.10')->isHosting)->toBeTrue();
 });
 
+test('a failed location lookup is retried by the next job', function (): void {
+    Location::fake([]);
+
+    expect(resolve(LocationService::class)->get('203.0.113.15'))->toBeFalse();
+
+    $position = new Position;
+    $position->isHosting = true;
+    swapLocationFake(['203.0.113.15' => $position]);
+
+    app()->forgetScopedInstances();
+
+    expect(resolve(LocationService::class)->get('203.0.113.15'))->toBeInstanceOf(Position::class);
+});
+
 test('the asn survives the cache round trip', function (): void {
     $position = new Position;
     $position->isHosting = true;
@@ -86,6 +102,16 @@ test('positions with a hosting flag stay cached beyond the short window', functi
     $this->travel(16)->minutes();
 
     expect((new LocationService)->get('203.0.113.13')->isHosting)->toBeTrue();
+});
+
+test('a failed ip-api lookup does not send the ip to another service', function (): void {
+    config(['location.maxmind.local.path' => storage_path('missing.mmdb')]);
+    Http::fake(['*' => Http::response(status: 429)]);
+
+    expect(resolve(LocationService::class)->get('203.0.113.14'))->toBeFalse();
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'ip-api.com'));
 });
 
 test('country names are derived from the iso code', function (string $code, string $name): void {
