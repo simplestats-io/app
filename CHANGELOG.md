@@ -2,6 +2,18 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.31.3 - 2026-12-22
+
+### Changed
+
+- Error monitoring (only active if you set a Sentry DSN) now sends less data: no URL query strings, no tokens from links, no values from database error messages, no log messages and no form input. Errors are still reported.
+
+### Upgrade notes
+
+- No action required. `SENTRY_BREADCRUMBS_LOGS_ENABLED` and `SENTRY_BREADCRUMBS_LIVEWIRE_ENABLED` no longer have an effect and can be removed.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.31.2...v7.31.3
+
 ## v7.31.2 - 2026-12-22
 
 ### Changed
