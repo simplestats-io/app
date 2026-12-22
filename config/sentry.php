@@ -39,6 +39,10 @@ return [
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#send-default-pii
     'send_default_pii' => env('SENTRY_SEND_DEFAULT_PII', false),
 
+    // Deliberately not configurable: the ingest endpoints receive visitor IPs and User-Agents
+    // in the body, and the SDK attaches bodies even when `send_default_pii` is off.
+    'max_request_body_size' => 'none',
+
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#ignore-exceptions
     'ignore_exceptions' => [
         // Tampering attempts against Livewire/Filament locked properties (e.g. probing the
@@ -52,6 +56,8 @@ return [
     // `php artisan config:cache`. See App\Sentry\BeforeSend for the filtering logic.
     'before_send' => [BeforeSend::class, 'handle'],
 
+    'before_send_transaction' => [BeforeSend::class, 'handleTransaction'],
+
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#ignore-transactions
     'ignore_transactions' => [
         // Ignore Laravel's default health URL
@@ -63,8 +69,8 @@ return [
         // Capture Laravel logs as breadcrumbs
         'logs' => env('SENTRY_BREADCRUMBS_LOGS_ENABLED', true),
 
-        // Capture Laravel cache events (hits, writes etc.) as breadcrumbs
-        'cache' => env('SENTRY_BREADCRUMBS_CACHE_ENABLED', true),
+        // Deliberately not configurable: Fortify's login limiter keys contain the raw email and IP
+        'cache' => false,
 
         // Capture Livewire components like routes as breadcrumbs
         'livewire' => env('SENTRY_BREADCRUMBS_LIVEWIRE_ENABLED', true),
@@ -81,8 +87,8 @@ return [
         // Capture command information as breadcrumbs
         'command_info' => env('SENTRY_BREADCRUMBS_COMMAND_JOBS_ENABLED', true),
 
-        // Capture HTTP client request information as breadcrumbs
-        'http_client_requests' => env('SENTRY_BREADCRUMBS_HTTP_CLIENT_REQUESTS_ENABLED', true),
+        // Deliberately not configurable: geolocation lookups carry the visitor IP in the URL
+        'http_client_requests' => false,
 
         // Capture send notifications as breadcrumbs
         'notifications' => env('SENTRY_BREADCRUMBS_NOTIFICATIONS_ENABLED', true),
@@ -114,11 +120,11 @@ return [
         // Capture Livewire components as spans
         'livewire' => env('SENTRY_TRACE_LIVEWIRE_ENABLED', true),
 
-        // Capture HTTP client requests as spans
-        'http_client_requests' => env('SENTRY_TRACE_HTTP_CLIENT_REQUESTS_ENABLED', true),
+        // Deliberately not configurable: geolocation lookups carry the visitor IP in the URL
+        'http_client_requests' => false,
 
-        // Capture Laravel cache events (hits, writes etc.) as spans
-        'cache' => env('SENTRY_TRACE_CACHE_ENABLED', true),
+        // Deliberately not configurable: Fortify's login limiter keys contain the raw email and IP
+        'cache' => false,
 
         // Capture Redis operations as spans (this enables Redis events in Laravel)
         'redis_commands' => env('SENTRY_TRACE_REDIS_COMMANDS', false),
