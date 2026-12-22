@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: December 6, 2026
+Last updated: December 22, 2026
 
 This Privacy Policy describes Our policies and procedures on the collection, use and disclosure of Your information when You use the Service and tells You about Your privacy rights and how the law protects You.
 
@@ -286,6 +286,16 @@ For a limited period We run an experiment on Our public website: We compare the 
 - __Legal basis:__ Your consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG)
 - __Transfer:__ Google LLC may process the data in the USA. Google LLC is certified under the EU-U.S. Data Privacy Framework (adequacy decision of the European Commission).
 - __Withdrawal:__ You can [change Your choice](#analytics-consent) at any time. Declining afterwards stops Google Analytics and deletes its cookies.
+
+## Error Monitoring
+
+We use Sentry to detect and fix technical errors and performance problems in the Service.
+
+- __Provider:__ Functional Software, Inc. (Sentry), USA, acting as Our processor under a data processing agreement
+- __Data:__ error message, technical details of the error, time, the address of the page or endpoint, and browser and operating system. When an error occurs in Your browser, it connects directly to Sentry, which technically transmits Your IP address. Sentry derives Your approximate location (country, region, city) from it. We have disabled the storage of IP addresses in Sentry.
+- __Purpose:__ keeping the Service stable and secure
+- __Legal basis:__ Our legitimate interest in an error-free and secure Service (Art. 6(1)(f) GDPR)
+- __Location:__ Error data is stored in the EU (Frankfurt, Germany). Where Sentry accesses data from the USA, the transfer is safeguarded by the EU Standard Contractual Clauses or an adequacy decision.
 
 ## California Privacy Rights (CCPA)
 
