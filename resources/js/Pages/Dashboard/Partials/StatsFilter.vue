@@ -149,12 +149,11 @@ const currentProject = props.teamStats.projects[props.filters.project_id] ?? pro
 const {currentProjectHasUsages} = useUsage(currentProject, props.usageBits);
 const showCohortPicker = props.submitRoute !== 'retention' && currentProjectHasUsages(['users']);
 
-// period vs. cycle isn't self-evident from the labels, so spell out what each one
+// The labels alone don't say which dates are compared, so spell out what each one
 // compares against (kept generic across range types).
 const comparisonHelp = `
     <div class="space-y-1.5 text-left">
-        <div><span class="font-semibold text-green-300">Previous period</span><br>The equally long span right before the current one (e.g. the 12 weeks before the last 12).</div>
-        <div><span class="font-semibold text-green-300">Previous cycle</span><br>The matching slot one calendar step up: a day vs. the same weekday last week, a week vs. last month, a month vs. last year. Good for weekday or seasonal patterns.</div>
+        <div><span class="font-semibold text-green-300">Previous period</span><br>The equally long span right before the current one (e.g. the 12 weeks before the last 12). Hourly ranges like Today compare with the same hours of the previous day(s).</div>
         <div><span class="font-semibold text-green-300">Year over year</span><br>The exact same range one year earlier.</div>
     </div>
 `;

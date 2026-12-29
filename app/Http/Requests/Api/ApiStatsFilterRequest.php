@@ -13,6 +13,7 @@ class ApiStatsFilterRequest extends StatsFilterRequest
     {
         // No project auto-detection needed for API requests.
         // The project is the authenticated user (Sanctum token).
+        $this->replaceRetiredComparison();
     }
 
     public function rules(): array

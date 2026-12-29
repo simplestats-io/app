@@ -40,6 +40,20 @@ test('dashboard renders Dashboard/Index with expected props', function (): void 
         );
 });
 
+test('dashboard treats the retired cycle comparison in the url as period', function (): void {
+    $this->get(route('dashboard', ['comparison' => 'cycle']))
+        ->assertSuccessful()
+        ->assertInertia(fn ($page) => $page->where('filters.comparison', 'period')->etc());
+});
+
+test('dashboard treats the retired cycle comparison in saved filters as period', function (): void {
+    $this->user->updateSettings('statsFilters.'.$this->user->current_team_id, ['comparison' => 'cycle']);
+
+    $this->get(route('dashboard'))
+        ->assertSuccessful()
+        ->assertInertia(fn ($page) => $page->where('filters.comparison', 'period')->etc());
+});
+
 test('all projects view merges tracking usage bits from individual projects', function (): void {
     // Remove default project created in beforeEach and create projects with specific usage bits
     Project::where('team_id', $this->user->currentTeam->id)->delete();

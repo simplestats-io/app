@@ -3,6 +3,7 @@
 namespace App\Http\DataProviders;
 
 use App\DTOs\StatsFilterDto;
+use App\Enums\ComparisonType;
 use App\Enums\StatsRangePreset;
 use App\Http\Requests\StatsFilterRequest;
 use App\Models\Project;
@@ -57,7 +58,7 @@ abstract class AbstractStatsDataProvider extends AbstractDataProvider
             'subscriptionPlanAlarm' => $this->subscriptionService->getPlanAlarm($user->team),
             'usageBits' => Project::getUsages()->mapWithKeys(fn ($item, $key): array => [$key => $item['bit']]),
             'flagBits' => Project::getFlags()->mapWithKeys(fn ($item, $key): array => [$key => $item['bit']]),
-            'comparisonTypes' => StatsService::getComparisonTypes(),
+            'comparisonTypes' => ComparisonType::toOptions(),
             'pageViews' => $this->statsDetailsService->getPageViewsState($filters),
             'searchConsole' => resolve(GscConnectionService::class)->dashboardState($filters, $this->statsDetailsService->hasSearchConsole($filters)),
         ];

@@ -31,7 +31,6 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Enum;
 
 class StatsFilterRequest extends FormRequest
 {
@@ -43,8 +42,17 @@ class StatsFilterRequest extends FormRequest
         return true;
     }
 
+    protected function replaceRetiredComparison(): void
+    {
+        if ($this->has('comparison')) {
+            $this->merge(['comparison' => ComparisonType::replaceRetired($this->input('comparison'))]);
+        }
+    }
+
     protected function prepareForValidation(): void
     {
+        $this->replaceRetiredComparison();
+
         // The frontend filters carry public uuids; everything behind this
         // boundary (validation, DTO, aggregation cache) works on internal ids.
         foreach (['project_id' => Project::class, 'campaign' => Campaign::class] as $key => $modelClass) {
@@ -145,7 +153,7 @@ class StatsFilterRequest extends FormRequest
             'cohort_label' => ['sometimes', 'nullable', 'string'],
             'comparison' => [
                 'sometimes',
-                new Enum(ComparisonType::class),
+                Rule::enum(ComparisonType::class),
             ],
             'track_referer' => [
                 'sometimes',

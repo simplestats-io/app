@@ -56,7 +56,7 @@ Returns time-series analytics data for your project.
 | **range_type**  | _string_ `optional` | The granularity of the data: `hours`, `days`, `weeks`, `months`, `years`.                                 |
 | **range_amount**| _integer_ `optional`| Number of periods to include.                                                                             |
 | **range_start** | _date_ `optional`   | The starting point from which the range is calculated **backwards** (format: `Y-m-d`). Defaults to today. |
-| **comparison** | _string_ `optional` | Compare with a previous period: `period` or `year`.                                                       |
+| **comparison** | _string_ `optional` | Compare with a previous period: `period` or `year`. For `hours`, `period` compares with the same hours of the previous day(s). |
 
 ::: info
 If no parameters are provided, the API defaults to `last_7_days` with daily granularity.

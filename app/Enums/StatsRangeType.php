@@ -125,22 +125,12 @@ enum StatsRangeType: string
         };
     }
 
-    public function getPrevStartForCycle(CarbonInterface $rangeStart): CarbonInterface
-    {
-        return match ($this) {
-            self::HOUR => $rangeStart->subDay(),
-            self::DAY => $rangeStart->subWeek(),
-            self::WEEK => $rangeStart->subMonth(),
-            self::MONTH => $rangeStart->subYear(),
-            //            self::YEAR => $date->startOfYear(),
-            default => throw new Exception('Unexpected match value'),
-        };
-    }
-
     public function getPrevStartForPeriod(CarbonInterface $rangeStart, int $rangeAmount): CarbonInterface
     {
         return match ($this) {
-            self::HOUR => $rangeStart->copy()->subHours($rangeAmount),
+            // Whole days, so a partial "Today" is compared with the same hours of
+            // yesterday instead of yesterday's afternoon and evening.
+            self::HOUR => $rangeStart->copy()->subDays((int) ceil($rangeAmount / 24)),
             self::DAY => $rangeStart->copy()->subDays($rangeAmount),
             self::WEEK => $rangeStart->copy()->subWeeks($rangeAmount),
             self::MONTH => $rangeStart->copy()->subMonthsNoOverflow($rangeAmount),

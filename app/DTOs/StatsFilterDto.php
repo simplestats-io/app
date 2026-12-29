@@ -2,6 +2,7 @@
 
 namespace App\DTOs;
 
+use App\Enums\ComparisonType;
 use App\Enums\StatsRangePreset;
 use App\Enums\StatsRangeType;
 use App\Helpers\AppHelper;
@@ -118,7 +119,7 @@ class StatsFilterDto
             rangeAmount: $rangeAmount,
             rangeType: $rangeType,
             rangeStart: $rangeStart,
-            comparison: $request->comparison ?? '0',
+            comparison: ComparisonType::replaceRetired($request->comparison) ?? ComparisonType::NO->value,
             preset: ($request->preset && ! Str::startsWith($request->preset, 'custom_'))
                 ? StatsRangePreset::tryFrom($request->preset)
                 : null,

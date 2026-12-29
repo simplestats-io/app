@@ -103,8 +103,7 @@ class StatsService
 
         $prevFilters->rangeStart = match ($filters->comparison) {
             ComparisonType::PERIOD->value => $prevFilters->rangeType->getPrevStartForPeriod($prevFilters->rangeStart, $prevFilters->rangeAmount),
-            ComparisonType::CYCLE->value => $prevFilters->rangeType->getPrevStartForCycle($prevFilters->rangeStart),
-            ComparisonType::YEAR->value => $prevFilters->rangeStart->copy()->subYear(),
+            ComparisonType::YEAR->value => $prevFilters->rangeStart->copy()->subYearNoOverflow(),
             default => $prevFilters->rangeStart,
         };
 
@@ -252,14 +251,6 @@ class StatsService
                 $project->update(['stats_starting_at' => $start]);
             }
         });
-    }
-
-    public static function getComparisonTypes(): array
-    {
-        return collect(ComparisonType::cases())->map(fn ($type): array => [
-            'id' => $type->value,
-            'name' => $type->getTitle(),
-        ])->all();
     }
 
     public static function showFreePlanWarning(User $user): bool

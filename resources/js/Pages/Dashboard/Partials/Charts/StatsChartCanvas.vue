@@ -307,7 +307,7 @@ const chartOptions = ref({
                     }, page.props.teamCurrency);
                 }
 
-                if (props.series[0].datesPrev.length && options.seriesIndex === 1) {
+                if (options.seriesIndex === 1 && props.series[0].datesPrev[options.dataPointIndex]) {
                     let prevDate = props.series[0].datesPrev[options.dataPointIndex];
                     let prevDateFormatted = formatDate(prevDate, props.filters.range_type);
 

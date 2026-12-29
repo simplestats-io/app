@@ -172,8 +172,9 @@ export function useChartDefinitions(ctx) {
                 }
 
                 if (ctx.teamStats.statsPrev) {
-                    acc.series[group.key].dataPrev.push(ctx.teamStats.statsPrev[key][group.key]);
-                    acc.series[group.key].datesPrev.push(ctx.teamStats.statsPrev[key].date);
+                    // Around DST changes the previous range can have one hourly bucket less.
+                    acc.series[group.key].dataPrev.push(ctx.teamStats.statsPrev[key]?.[group.key] ?? null);
+                    acc.series[group.key].datesPrev.push(ctx.teamStats.statsPrev[key]?.date);
                 }
             }
 

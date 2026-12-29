@@ -96,6 +96,13 @@ test('stats index with invalid comparison returns 422', function (): void {
         ->assertJsonValidationErrors('comparison');
 });
 
+test('stats index treats the retired cycle comparison as period', function (): void {
+    $response = $this->getJson('/api/v1/stats?comparison=cycle', apiHeaders($this->token));
+
+    $response->assertOk()
+        ->assertJsonPath('meta.comparison', 'period');
+});
+
 test('stats grouped without auth returns 401', function (): void {
     auth()->forgetGuards();
 
