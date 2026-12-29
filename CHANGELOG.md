@@ -2,6 +2,25 @@
 
 All notable changes to `simplestats-io/app` will be documented in this file.
 
+## v7.32.0 - 2026-12-29
+
+### Changed
+
+- "Today" and other hourly ranges now compare with the same hours of the previous day(s) when "Previous period" is selected.
+- "Previous cycle" is no longer a separate comparison type. Existing links, saved filters and API calls with `comparison=cycle` continue to work and use "Previous period".
+- Redesigned recommendations page.
+
+### Fixed
+
+- Year over year comparisons of a range ending on February 29 stay in February.
+- Dashboard charts load reliably when the comparison range includes a daylight saving time change.
+
+### Upgrade notes
+
+- No action required.
+
+**Full Changelog**: https://github.com/simplestats-io/app/compare/v7.31.3...v7.32.0
+
 ## v7.31.3 - 2026-12-22
 
 ### Changed
