@@ -47,7 +47,7 @@
         "ziggy-js": "^2.7.0"
     },
     "overrides": {
-        "postcss-selector-parser": "^6.1.5",
+        "postcss-selector-parser": "^6.1.6",
         "vitepress": {
             "vite": "$vite"
         }
