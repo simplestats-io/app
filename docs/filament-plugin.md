@@ -10,7 +10,7 @@ The SimpleStats Filament plugin adds a full analytics dashboard directly inside 
 
 ## Requirements
 
-- PHP 8.2+
+- PHP 8.3+
 - Laravel 12+
 - Filament v5+
 - A SimpleStats API token
